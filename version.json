@@ -1,0 +1,5 @@
+{
+  "codigo": 10100,
+  "nombre": "1.1.0",
+  "novedades": "La app se actualiza sola desde GitHub, sin instalar el APK a mano."
+}

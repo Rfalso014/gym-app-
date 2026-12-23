@@ -1,0 +1,78 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+// La firma identifica quién hizo el APK. Vive fuera del proyecto para no subirla nunca a Git.
+// Sin ella no se pueden instalar actualizaciones encima: guarda una copia de esa carpeta.
+def firma = new Properties()
+def archivoFirma = new File(System.getProperty('user.home'), 'gimnasio-firma/firma.properties')
+if (archivoFirma.exists()) archivoFirma.withInputStream { firma.load(it) }
+
+// La versión se escribe en un solo sitio: package.json. «1.2.3» se convierte en el código 10203.
+def numeroVersion = new groovy.json.JsonSlurper().parse(file('../../package.json'), 'UTF-8').version
+def partes = numeroVersion.tokenize('.')*.toInteger()
+
+android {
+    namespace = "app.migimnasio.movil"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "app.migimnasio.movil"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode partes[0] * 10000 + partes[1] * 100 + partes[2]
+        versionName numeroVersion
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (firma.archivo) {
+            release {
+                storeFile file(firma.archivo)
+                storePassword firma.clave
+                keyAlias firma.alias
+                keyPassword firma.clave
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (firma.archivo) signingConfig signingConfigs.release
+            // Reducir el código puede quitar piezas que Capacitor busca por su nombre.
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    // Lee los pasos que el propio teléfono cuenta. No necesita cuenta de Google.
+    implementation 'com.google.android.gms:play-services-fitness:21.3.0'
+    testImplementation 'org.json:json:20250517' // en el teléfono ya viene con Android
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

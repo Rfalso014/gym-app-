@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- allowBackup=false: tus datos y fotos no se suben solos a Google. La copia la haces tú desde Perfil. -->
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+        <!-- Avisa cuando la actualización termina, porque Android cierra la app para instalarla -->
+        <receiver android:name=".AppActualizada" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"></meta-data>
+        </provider>
+    </application>
+
+    <!-- Solo se usa para buscar y descargar versiones nuevas en GitHub (Version.java). No se envía ningún dato tuyo. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Actualizarse sola. La primera vez, Android te pide permitirlo. Solo acepta versiones con la misma firma. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- Contar pasos. Android te lo pregunta al activarlo. -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Vibrar al acabar el descanso -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Avisar en el segundo exacto. Es el permiso para apps con temporizador; no hay que concederlo a mano. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+</manifest>

@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+/*
+  Colores y letra de la app. Tailwind crea clases con estos nombres:
+  --color-violeta  →  bg-violeta, text-violeta, border-violeta...
+  Para cambiar un color en toda la app, basta con cambiarlo aquí.
+*/
+@theme {
+  --font-sans: 'Onest Variable', system-ui, sans-serif;
+  --color-violeta: #4b22d6;
+  --color-violeta-vivo: #6a3df0;
+  --color-violeta-hondo: #35149f;
+  --color-lila: #f4f1fe;       /* fondo de tarjetas */
+  --color-lila-medio: #dcd2fb; /* anillos y barras sin rellenar */
+  --color-tinta: #17133b;      /* texto principal */
+  --color-gris: #5f5a7e;       /* texto secundario */
+  --color-linea: #e9e4fa;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: #fff;
+    color: var(--color-tinta);
+    /* En una app no debe aparecer el destello gris al tocar ni seleccionarse el texto de los botones */
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  button, a { user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid #a58bff; outline-offset: 2px; }
+}
+
+/* Fondo violeta de las tarjetas destacadas y los botones principales */
+@utility fondo-violeta {
+  background: linear-gradient(110deg, var(--color-violeta) 35%, var(--color-violeta-vivo));
+}
+
+/* Respuesta al dedo: se encoge un poco mientras se pulsa */
+@utility pulsable {
+  transition: transform 120ms ease-out;
+  &:active { transform: scale(0.97); }
+  @media (prefers-reduced-motion: reduce) { transition: none; &:active { transform: none; } }
+}
+
+/* Filas que se deslizan a los lados sin mostrar la barra */
+@utility sin-barra { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+
+/* Los paneles suben desde abajo y el fondo se oscurece */
+.hoja { animation: subir 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.hoja::backdrop { background: rgb(23 19 59 / 0.5); animation: aparecer 200ms ease-out; }
+@keyframes subir { from { transform: translateY(100%); } }
+@keyframes aparecer { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hoja, .hoja::backdrop { animation: none; } }

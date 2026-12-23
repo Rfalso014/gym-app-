@@ -1,0 +1,15 @@
+import '@fontsource-variable/onest'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { App } from './App'
+import './tema/tema.css'
+
+const raiz = document.getElementById('raiz')
+if (!raiz) throw new Error('Falta <div id="raiz"> en index.html')
+
+// StrictMode hace comprobaciones extra durante el desarrollo; no afecta al APK.
+createRoot(raiz).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)

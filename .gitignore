@@ -1,0 +1,13 @@
+node_modules/
+dist/
+test-results/
+version.json.nueva
+# Solo se sube el APK que descargan los teléfonos
+*.apk
+!/MiGimnasio.apk
+# La firma vive fuera del proyecto; esto evita subirla por error
+*.jks
+*.keystore
+firma.properties
+# Herramientas de Claude, no son parte de la app
+.claude/

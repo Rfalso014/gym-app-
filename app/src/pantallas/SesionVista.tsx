@@ -1,0 +1,95 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Plus, Trash2, Trophy } from 'lucide-react'
+import { useState } from 'react'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
+import { Contador } from '../componentes/Contador'
+import { Hoja } from '../componentes/Hoja'
+import { ListaEjercicios } from '../componentes/ListaEjercicios'
+import { avisar, avisarError, confirmar } from '../componentes/Mensajes'
+import { Pantalla } from '../componentes/Pantalla'
+import { Boton, BotonIcono } from '../componentes/ui'
+import { bd } from '../datos/bd'
+import { añadirEjercicio, añadirSerie, borrarSesion, quitarEjercicio, quitarSerie, recordsDeSesion } from '../datos/entrenar'
+import { useEjercicios } from '../datos/usar'
+import { textoSerie, volumen } from '../dominio/entrenos'
+import { fechaLarga } from '../dominio/fechas'
+import { num, reloj } from '../dominio/numeros'
+import type { Serie } from '../dominio/tipos'
+
+/** Un entrenamiento terminado: se consulta y se corrige. */
+export function SesionVista() {
+  const { id = '' } = useParams()
+  const navegar = useNavigate()
+  const recien = (useLocation().state as { recien?: boolean } | null)?.recien
+  const { ver } = useEjercicios()
+  const [editando, setEditando] = useState<Serie>()
+  const [añadiendo, setAñadiendo] = useState(false)
+  const datos = useLiveQuery(async () => {
+    const sesion = await bd.sesiones.get(id)
+    return sesion ? { sesion, series: (await bd.series.where('sesionId').equals(id).toArray()).sort((a, b) => a.numero - b.numero), records: await recordsDeSesion(id) } : null
+  }, [id])
+  if (datos === undefined) return null
+  if (datos === null) return <Navigate to="/calendario" replace />
+  const { sesion, series, records } = datos
+  if (!sesion.fin) return <Navigate to="/entrenar" replace />
+  const kilos = volumen(series, (x) => ver(x).tipo)
+  const segundos = (sesion.fin - sesion.inicio) / 1000
+  const resumen = [...(segundos > 0 ? [[reloj(segundos), 'Duración']] : []), [String(series.length), series.length === 1 ? 'Serie' : 'Series'], [num(kilos, 0), 'Kilos en total']]
+
+  async function borrar() {
+    if (!(await confirmar({ titulo: '¿Borrar este entrenamiento?', texto: 'Se borran sus series y dejan de contar en tu progreso. No se puede deshacer.', boton: 'Borrar', peligro: true }))) return
+    await borrarSesion(id)
+    avisar('Entrenamiento borrado')
+    void navegar('/calendario', { replace: true })
+  }
+
+  return (
+    <Pantalla titulo={recien ? '¡Bien hecho!' : sesion.nombre} subtitulo={fechaLarga(new Date(sesion.inicio))} volver acciones={<BotonIcono etiqueta="Borrar entrenamiento" className="-mr-3" onClick={borrar}><Trash2 size={22} aria-hidden /></BotonIcono>}>
+      <section className="fondo-violeta rounded-3xl p-5 text-white">
+        {recien && <h2 className="mb-3 text-xl font-bold">{sesion.nombre}</h2>}
+        <dl className="flex gap-3">{resumen.map(([v, t]) => <div key={t} className="flex flex-1 flex-col-reverse"><dt className="text-sm text-[#e9e2ff]">{t}</dt><dd className="text-2xl font-bold tabular-nums">{v}</dd></div>)}</dl>
+      </section>
+      {records.length > 0 && (
+        <section className="flex flex-col gap-2.5">
+          {records.map((r) => <p key={r.id} className="flex items-center gap-3.5 rounded-[20px] bg-lila-medio p-3.5"><span className="grid size-11 shrink-0 place-items-center rounded-full bg-violeta text-white"><Trophy size={22} aria-hidden /></span><span><strong className="block font-bold">Nuevo récord: {textoSerie(r, ver(r.ejercicioId).tipo)}</strong><span className="text-[15px] text-gris">{ver(r.ejercicioId).nombre}</span></span></p>)}
+        </section>
+      )}
+      {sesion.ejercicios.map((e) => {
+        const x = ver(e.ejercicioId)
+        return (
+          <section key={e.ejercicioId} className="rounded-3xl border border-linea p-4">
+            <h2 className="mb-2 text-[17px] font-bold">{x.nombre}</h2>
+            <div className="flex flex-wrap gap-2">
+              {series.filter((s) => s.ejercicioId === e.ejercicioId).map((s) => <button key={s.id} type="button" aria-label={`Corregir serie ${s.numero}: ${textoSerie(s, x.tipo)}`} onClick={() => setEditando(s)} className="pulsable h-11 rounded-2xl bg-lila px-3.5 text-[15px] font-semibold">{textoSerie(s, x.tipo)}</button>)}
+              <button type="button" aria-label={`Añadir serie a ${x.nombre}`} onClick={() => añadirSerie(sesion, e.ejercicioId).catch(avisarError)} className="pulsable grid size-11 place-items-center rounded-2xl border-2 border-dashed border-[#b9a4ff] text-violeta"><Plus size={19} aria-hidden /></button>
+            </div>
+            {e.nota && <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-wrap text-gris">{e.nota}</p>}
+          </section>
+        )
+      })}
+      <Boton estilo="borde" onClick={() => setAñadiendo(true)}><Plus size={20} aria-hidden />Añadir ejercicio</Boton>
+      {editando && <EditarSerie serie={editando} ultima={series.filter((s) => s.ejercicioId === editando.ejercicioId).length === 1} total={series.length} alCerrar={() => setEditando(undefined)} />}
+      {añadiendo && <Hoja titulo="Añadir ejercicio" alCerrar={() => setAñadiendo(false)}><ListaEjercicios añadir alElegir={(x) => añadirEjercicio(id, x.id).then(() => setAñadiendo(false), avisarError)} /></Hoja>}
+    </Pantalla>
+  )
+}
+
+function EditarSerie({ serie, ultima, total, alCerrar }: { serie: Serie; ultima: boolean; total: number; alCerrar: () => void }) {
+  const [s, setS] = useState(serie)
+  const { ver } = useEjercicios()
+  const x = ver(serie.ejercicioId)
+  const guardar = () => bd.series.update(s.id, { peso: s.peso, reps: s.reps }).then(() => { avisar('Serie corregida'); alCerrar() }, avisarError)
+  function quitar() {
+    if (total === 1) return avisar('Es la única serie. Borra el entrenamiento completo.')
+    // Sin series, el ejercicio tampoco tiene que aparecer
+    ;(ultima ? quitarEjercicio(s.sesionId, s.ejercicioId) : quitarSerie(s)).then(alCerrar, avisarError)
+  }
+  return (
+    <Hoja titulo={`${x.nombre}, serie ${s.numero}`} alCerrar={alCerrar} pie={<div className="flex gap-2.5"><Boton estilo="peligro" className="flex-1" onClick={quitar}>Quitar</Boton><Boton className="flex-1" onClick={guardar}>Guardar</Boton></div>}>
+      <div className="flex gap-2.5">
+        <Contador etiqueta={x.tipo === 'peso' ? 'kilos' : 'kilos de más'} valor={s.peso} paso={2.5} maximo={1000} alCambiar={(peso) => setS({ ...s, peso })} />
+        <Contador etiqueta={x.tipo === 'tiempo' ? 'segundos' : 'repeticiones'} valor={s.reps} paso={x.tipo === 'tiempo' ? 5 : 1} maximo={3600} entero alCambiar={(reps) => setS({ ...s, reps })} />
+      </div>
+    </Hoja>
+  )
+}

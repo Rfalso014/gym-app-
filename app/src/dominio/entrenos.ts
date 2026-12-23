@@ -1,0 +1,99 @@
+// Reglas de los entrenamientos. Récords, rachas y volumen se CALCULAN a partir de las series guardadas:
+// así, si corriges una serie antigua, todo lo demás se corrige solo.
+import { claveDia, deClave, semanaDe, sumarDias } from './fechas'
+import { num } from './numeros'
+import type { Ejercicio, Rutina, Serie, Sesion } from './tipos'
+
+type Tipo = Ejercicio['tipo']
+
+export function textoSerie(s: Pick<Serie, 'peso' | 'reps'>, tipo: Tipo): string {
+  if (tipo === 'tiempo') return s.peso ? `${s.reps} s con ${num(s.peso, 2)} kg` : `${s.reps} s`
+  if (tipo === 'cuerpo' && !s.peso) return `${s.reps} rep.`
+  return `${num(s.peso, 2)} kg × ${s.reps}`
+}
+
+/** Positivo si `a` es mejor que `b`. Primero cuenta el peso y, si empatan, las repeticiones o segundos. */
+const comparar = (a: Serie, b: Serie) => a.peso - b.peso || a.reps - b.reps
+
+export function mejorSerie(series: Serie[], tipo: Tipo): Serie | undefined {
+  // Con 0 repeticiones no se levantó nada; con 0 kilos, un ejercicio de pesas no tiene marca que comparar.
+  const validas = series.filter((s) => s.hecha && s.reps > 0 && (tipo !== 'peso' || s.peso > 0))
+  return validas.reduce<Serie | undefined>((mejor, s) => (!mejor || comparar(s, mejor) > 0 ? s : mejor), undefined)
+}
+
+/** Agrupa las series por entrenamiento, del más reciente al más antiguo. */
+export function porSesion(series: Serie[]): Serie[][] {
+  const grupos = new Map<string, Serie[]>()
+  for (const s of series) grupos.set(s.sesionId, [...(grupos.get(s.sesionId) ?? []), s])
+  return [...grupos.values()].map((g) => g.sort((a, b) => a.numero - b.numero)).sort((a, b) => b[0]!.fecha - a[0]!.fecha)
+}
+
+/** Récords logrados en un entrenamiento: mejoran todo lo anterior. La primera vez no cuenta como récord. */
+export function recordsDe(sesion: Sesion, series: Serie[], tipoDe: (id: string) => Tipo): Serie[] {
+  return sesion.ejercicios.flatMap(({ ejercicioId }) => {
+    const tipo = tipoDe(ejercicioId)
+    const suyas = series.filter((s) => s.ejercicioId === ejercicioId)
+    const ahora = mejorSerie(suyas.filter((s) => s.sesionId === sesion.id), tipo)
+    const antes = mejorSerie(suyas.filter((s) => s.sesionId !== sesion.id && s.fecha < sesion.inicio), tipo)
+    return ahora && antes && comparar(ahora, antes) > 0 ? [ahora] : []
+  })
+}
+
+/** Kilos levantados: peso × repeticiones de cada serie hecha. Los segundos no se multiplican. */
+export function volumen(series: Serie[], tipoDe: (id: string) => Tipo): number {
+  return series.reduce((t, s) => (s.hecha && tipoDe(s.ejercicioId) !== 'tiempo' ? t + s.peso * s.reps : t), 0)
+}
+
+const DISCOS = [25, 20, 15, 10, 5, 2.5, 1.25]
+
+/** Discos para cada lado de la barra. Devuelve null si ese peso no se puede montar. */
+export function discosPorLado(peso: number, barra: number): number[] | null {
+  let falta = (peso - barra) / 2
+  if (falta < 0) return null
+  const lado: number[] = []
+  for (const d of DISCOS) while (falta >= d - 0.001) { lado.push(d); falta -= d }
+  return falta < 0.001 ? lado : null
+}
+
+/** Días distintos con entrenamiento. Dos sesiones el mismo día cuentan como un día. */
+export function diasEntrenados(sesiones: Sesion[]): Set<string> {
+  return new Set(sesiones.filter((s) => s.fin).map((s) => claveDia(new Date(s.inicio))))
+}
+
+export function entrenosEnSemana(dias: Set<string>, fecha: Date): number {
+  return semanaDe(fecha).filter((d) => dias.has(claveDia(d))).length
+}
+
+/** Semanas seguidas cumpliendo tu meta. La actual suma si ya la cumpliste, pero no rompe la racha si aún no. */
+export function rachaSemanas(dias: Set<string>, meta: number, hoy: Date): number {
+  let racha = entrenosEnSemana(dias, hoy) >= meta ? 1 : 0
+  for (let atras = 7; entrenosEnSemana(dias, sumarDias(hoy, -atras)) >= meta; atras += 7) racha++
+  return racha
+}
+
+/** La racha más larga que has tenido. */
+export function mejorRacha(dias: Set<string>, meta: number): number {
+  const lunes = [...new Set([...dias].map((d) => claveDia(semanaDe(deClave(d))[0]!)))].sort()
+  let mejor = 0
+  let actual = 0
+  let anterior = ''
+  for (const l of lunes) {
+    if (entrenosEnSemana(dias, deClave(l)) >= meta) {
+      actual = anterior && claveDia(sumarDias(deClave(anterior), 7)) === l ? actual + 1 : 1
+      anterior = l
+      mejor = Math.max(mejor, actual)
+    }
+  }
+  return mejor
+}
+
+export function rutinasDelDia(rutinas: Rutina[], fecha: Date): Rutina[] {
+  const dia = (fecha.getDay() + 6) % 7
+  return rutinas.filter((r) => r.dias.includes(dia))
+}
+
+/** Tiempo aproximado: unos 40 segundos por serie más los descansos. Se muestra siempre con «unos». */
+export function minutosAproximados(r: Rutina): number {
+  const s = r.ejercicios.reduce((t, e) => t + e.series * (40 + e.descanso), 0)
+  return Math.max(5, Math.round(s / 300) * 5)
+}

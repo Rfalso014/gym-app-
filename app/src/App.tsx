@@ -1,0 +1,82 @@
+import { App as Telefono } from '@capacitor/app'
+import { useEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { BarraInferior, SECCIONES } from './componentes/BarraInferior'
+import { EnCurso } from './componentes/EnCurso'
+import { Mensajes } from './componentes/Mensajes'
+import { sincronizarPasos } from './datos/pasos'
+import { useBuscarVersion } from './nativo/actualizaciones'
+import { useBotonAtras } from './nativo/botonAtras'
+import { Calendario } from './pantallas/Calendario'
+import { EjercicioFicha } from './pantallas/EjercicioFicha'
+import { EjercicioFormulario } from './pantallas/EjercicioFormulario'
+import { Ejercicios } from './pantallas/Ejercicios'
+import { Entrenar } from './pantallas/Entrenar'
+import { Fotos } from './pantallas/Fotos'
+import { Inicio } from './pantallas/Inicio'
+import { Medidas } from './pantallas/Medidas'
+import { Objetivos } from './pantallas/Objetivos'
+import { Pasos } from './pantallas/Pasos'
+import { Perfil } from './pantallas/Perfil'
+import { Progreso } from './pantallas/Progreso'
+import { RutinaEditor } from './pantallas/RutinaEditor'
+import { Rutinas } from './pantallas/Rutinas'
+import { RutinaVista } from './pantallas/RutinaVista'
+import { SesionVista } from './pantallas/SesionVista'
+
+/** Lee los pasos al abrir la app y cada vez que vuelves a ella. */
+function usePasosAlDia() {
+  useEffect(() => {
+    const leer = () => void sincronizarPasos().catch(console.warn)
+    leer()
+    const escucha = Telefono.addListener('resume', leer)
+    return () => void escucha.then((e) => e.remove())
+  }, [])
+}
+
+/** Qué pantalla corresponde a cada dirección. */
+function Contenido() {
+  useBotonAtras()
+  usePasosAlDia()
+  useBuscarVersion()
+  const { pathname } = useLocation()
+  return (
+    // 100dvh = alto visible real. La barra inferior queda fija y solo se desplaza el contenido.
+    <div className="mx-auto flex h-dvh max-w-xl flex-col">
+      <Routes>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/rutinas" element={<Rutinas />} />
+        <Route path="/rutinas/nueva" element={<RutinaEditor />} />
+        <Route path="/rutinas/:id" element={<RutinaVista />} />
+        <Route path="/rutinas/:id/editar" element={<RutinaEditor />} />
+        <Route path="/entrenar" element={<Entrenar />} />
+        <Route path="/sesiones/:id" element={<SesionVista />} />
+        <Route path="/ejercicios" element={<Ejercicios />} />
+        <Route path="/ejercicios/nuevo" element={<EjercicioFormulario />} />
+        <Route path="/ejercicios/:id" element={<EjercicioFicha />} />
+        <Route path="/ejercicios/:id/editar" element={<EjercicioFormulario />} />
+        <Route path="/progreso" element={<Progreso />} />
+        <Route path="/medidas" element={<Medidas />} />
+        <Route path="/fotos" element={<Fotos />} />
+        <Route path="/pasos" element={<Pasos />} />
+        <Route path="/objetivos" element={<Objetivos />} />
+        <Route path="/calendario" element={<Calendario />} />
+        <Route path="/perfil" element={<Perfil />} />
+        {/* Cualquier dirección desconocida lleva a Inicio */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      {pathname !== '/entrenar' && <EnCurso />}
+      {/* La barra solo está en las cinco secciones; las demás pantallas tienen flecha para volver */}
+      {SECCIONES.some((s) => s.ruta === pathname) && <BarraInferior />}
+      <Mensajes />
+    </div>
+  )
+}
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <Contenido />
+    </BrowserRouter>
+  )
+}
