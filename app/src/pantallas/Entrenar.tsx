@@ -143,7 +143,7 @@ function EnCurso({ sesion, series }: { sesion: Sesion; series: Serie[] }) {
           <PanelDescanso alElegir={(s) => void cambiarEnSesion(sesion.id, e.ejercicioId, { descanso: s }).catch(avisarError)}>
             <h2 className="text-xl leading-tight font-bold">{ejercicio.nombre}</h2>
             <p className="mt-1 text-sm text-gris">{antes.length ? `${cuando(new Date(antes[0]!.fecha))}: ${antes.map((s) => textoSerie(s, ejercicio.tipo)).slice(0, 3).join(', ')}` : 'Primera vez'}</p>
-            <button type="button" aria-label={`Ver cómo se hace ${ejercicio.nombre}`} onClick={() => void navegar(`/ejercicios/${ejercicio.id}`)} className="mt-2 block w-full"><ImagenEjercicio ejercicio={ejercicio} className="h-20 w-full bg-white" /></button>
+            <button type="button" aria-label={`Ver cómo se hace ${ejercicio.nombre}`} onClick={() => void navegar(`/ejercicios/${ejercicio.id}`)} className="mt-2 block w-full"><ImagenEjercicio mueve ejercicio={ejercicio} className="h-28 w-full bg-white" /></button>
           </PanelDescanso>
 
           <section className="flex flex-col gap-2">

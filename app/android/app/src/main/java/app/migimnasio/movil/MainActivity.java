@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
         // Siempre antes de super.onCreate
         registerPlugin(TelefonoPlugin.class);
         registerPlugin(ActualizacionesPlugin.class);
+        registerPlugin(AnimacionesPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

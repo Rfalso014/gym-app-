@@ -1,7 +1,7 @@
 # Etapa 2: datos, ejercicios y copia de seguridad
 
 ## Resumen
-La app guarda sus datos en el teléfono. Trae 43 ejercicios con músculos, equipo e instrucciones, y puedes crear los tuyos.
+La app guarda sus datos en el teléfono. Trae 43 ejercicios básicos con instrucciones en español y 1.242 más de ExerciseDB (ver [11](11-animaciones.md)), y puedes crear los tuyos.
 
 ## Cómo funciona
 | Archivo | Qué hace |
@@ -16,7 +16,7 @@ La app guarda sus datos en el teléfono. Trae 43 ejercicios con músculos, equip
 
 **¿Por qué los ejercicios incluidos no están en la base de datos?** Porque así una versión nueva puede corregirlos sin tocar tus datos.
 
-**¿Por qué un dibujo y no fotos?** Las fotos de internet tienen dueño. El dibujo es nuestro, no pesa y funciona sin conexión. Puedes poner tu propia foto y un enlace de video en los ejercicios que crees.
+**¿Por qué sigue el mapa de músculos?** Es nuestro, no pesa y funciona sin conexión. Se ve mientras la animación no está descargada. También puedes poner tu propia foto, y un enlace de video en los ejercicios que crees.
 
 **La copia** es un archivo JSON con todo. No tiene contraseña: guárdalo en un sitio privado. Al restaurar se comprueba primero; si está dañado, no se cambia nada.
 

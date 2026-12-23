@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CirclePlay, ImagePlus, Pencil, Trash2 } from 'lucide-react'
 import { useNavigate, useParams } from 'react-router'
+import { PanelAnimacion } from '../componentes/Animacion'
 import { BotonFoto } from '../componentes/BotonFoto'
 import { MapaMuscular } from '../componentes/MapaMuscular'
 import { avisar, confirmar } from '../componentes/Mensajes'
@@ -8,8 +9,11 @@ import { Pantalla } from '../componentes/Pantalla'
 import { BotonIcono, Titulo } from '../componentes/ui'
 import { bd, nuevoId } from '../datos/bd'
 import { useEjercicios, useImagen } from '../datos/usar'
+import { animacionDe } from '../dominio/catalogo'
 import { mejorSerie, porSesion, textoSerie } from '../dominio/entrenos'
 import { cuando } from '../dominio/fechas'
+import { usePasosExternos } from '../nativo/animaciones'
+import { enAndroid } from '../nativo/telefono'
 
 export function EjercicioFicha() {
   const { id = '' } = useParams()
@@ -20,6 +24,10 @@ export function EjercicioFicha() {
   const url = useImagen(foto?.imagen)
   const series = useLiveQuery(() => bd.series.where('ejercicioId').equals(id).filter((s) => s.hecha).toArray(), [id]) ?? []
   const mejor = mejorSerie(series, e.tipo)
+  const codigo = animacionDe(id)
+  // Los ejercicios que vienen de ExerciseDB no traen texto: se descarga del servicio, que está en inglés
+  const externos = usePasosExternos(e.instrucciones.length ? undefined : codigo).dato
+  const pasos = e.instrucciones.length ? e.instrucciones : externos ?? []
 
   // Una sola foto por ejercicio: la nueva sustituye a la anterior
   const ponerFoto = (imagen: Blob) => bd.transaction('rw', bd.fotos, async () => {
@@ -33,6 +41,7 @@ export function EjercicioFicha() {
   return (
     <Pantalla titulo={e.nombre} subtitulo={e.equipo} volver acciones={propios.has(id) && <BotonIcono etiqueta="Editar ejercicio" className="-mr-3" onClick={() => void navegar(`/ejercicios/${id}/editar`)}><Pencil size={22} aria-hidden /></BotonIcono>}>
       {url && <div className="relative"><img src={url} alt={`Tu foto de ${e.nombre}`} className="max-h-80 w-full rounded-3xl object-cover" /><BotonIcono etiqueta="Quitar foto" className="absolute top-2 right-2 bg-white" onClick={quitarFoto}><Trash2 size={20} aria-hidden /></BotonIcono></div>}
+      {codigo && enAndroid && <PanelAnimacion key={codigo} ejercicio={e} />}
       <section className="rounded-3xl bg-lila p-5">
         <MapaMuscular principal={e.grupo} secundarios={e.secundarios} />
         <dl className="mt-4 flex flex-col gap-1.5 text-[15px]">
@@ -40,11 +49,11 @@ export function EjercicioFicha() {
           {e.secundarios.length > 0 && <div className="flex items-start gap-2.5"><dt className="flex items-center gap-2 font-semibold"><i className="size-3 rounded-full bg-[#9676f3]" />Ayudan</dt><dd className="text-gris">{e.secundarios.join(', ')}</dd></div>}
         </dl>
       </section>
-      {e.instrucciones.length > 0 && (
+      {pasos.length > 0 && (
         <section className="flex flex-col gap-3">
-          <Titulo>Cómo se hace</Titulo>
-          <ol className="flex flex-col gap-3">
-            {e.instrucciones.map((paso, i) => <li key={i} className="flex gap-3.5 leading-relaxed"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-lila text-sm font-bold text-violeta">{i + 1}</span><span className="pt-0.5">{paso}</span></li>)}
+          <Titulo extra={externos && 'En inglés'}>Cómo se hace</Titulo>
+          <ol lang={externos && 'en'} className="flex flex-col gap-3">
+            {pasos.map((paso, i) => <li key={i} className="flex gap-3.5 leading-relaxed"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-lila text-sm font-bold text-violeta">{i + 1}</span><span className="pt-0.5">{paso}</span></li>)}
           </ol>
         </section>
       )}

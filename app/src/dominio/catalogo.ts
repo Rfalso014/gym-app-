@@ -1,5 +1,6 @@
 // Biblioteca incluida en la app. Vive en el código, no en la base de datos: así una versión nueva
 // puede corregir un texto sin tocar tus datos. Los ejercicios que crees tú sí van a la base de datos.
+import { ANIMACIONES, EXERCISEDB, VARIANTES } from './exercisedb'
 import type { Ejercicio, Grupo } from './tipos'
 
 type Ficha = [id: string, nombre: string, grupo: Grupo, secundarios: Grupo[], equipo: Ejercicio['equipo'], tipo: Ejercicio['tipo'], ...pasos: string[]]
@@ -60,14 +61,28 @@ const FICHAS: Ficha[] = [
   ['crunch-polea', 'Encogimiento en polea', 'Abdomen', [], 'Polea', 'peso', 'Arrodíllate frente a la polea alta con la cuerda junto a la cabeza.', 'Dobla el tronco llevando los codos hacia los muslos.', 'Vuelve despacio sin sentarte.'],
 ]
 
-export const CATALOGO: Ejercicio[] = FICHAS.map(([id, nombre, grupo, secundarios, equipo, tipo, ...instrucciones]) => ({ id, nombre, grupo, secundarios, equipo, tipo, instrucciones }))
+const PREFIJO = 'edb-'
+
+/** Primero los nuestros, con instrucciones en español; después los de ExerciseDB. */
+export const CATALOGO: Ejercicio[] = [
+  ...FICHAS.map(([id, nombre, grupo, secundarios, equipo, tipo, ...instrucciones]) => ({ id, nombre, grupo, secundarios, equipo, tipo, instrucciones })),
+  ...EXERCISEDB.map(([codigo, nombre, grupo, secundarios, equipo, tipo]) => ({ id: PREFIJO + codigo, nombre, grupo, secundarios, equipo, tipo, instrucciones: [] })),
+]
+
+/** Código de la animación en ExerciseDB. Los ejercicios que creas tú no tienen. */
+export const animacionDe = (id: string): string | undefined => (id.startsWith(PREFIJO) ? id.slice(PREFIJO.length) : ANIMACIONES[id])
+export const esVariante = (id: string) => VARIANTES.has(id)
 
 /** Quita tildes y mayúsculas: «Tríceps» y «triceps» se consideran iguales al buscar. */
 export const normalizar = (t: string) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim()
 
-export function filtrar(lista: Ejercicio[], busqueda: string, grupo: Grupo | null): Ejercicio[] {
+const ORDEN = new Intl.Collator('es')
+const basico = (e: Ejercicio) => (e.id.startsWith(PREFIJO) ? 1 : 0)
+
+/** Los básicos y los tuyos salen primero: entre más de mil, son los que más se buscan. */
+export function filtrar(lista: Ejercicio[], busqueda: string, grupo: Grupo | null, equipo: Ejercicio['equipo'] | null = null): Ejercicio[] {
   const palabras = normalizar(busqueda).split(/\s+/)
   return lista
-    .filter((e) => (!grupo || e.grupo === grupo) && palabras.every((p) => normalizar(e.nombre).includes(p)))
-    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+    .filter((e) => (!grupo || e.grupo === grupo) && (!equipo || e.equipo === equipo) && palabras.every((p) => normalizar(e.nombre).includes(p)))
+    .sort((a, b) => basico(a) - basico(b) || ORDEN.compare(a.nombre, b.nombre))
 }

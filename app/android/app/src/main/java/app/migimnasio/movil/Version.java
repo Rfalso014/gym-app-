@@ -3,11 +3,7 @@ package app.migimnasio.movil;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import androidx.core.content.pm.PackageInfoCompat;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -58,22 +54,6 @@ final class Version {
 
     /** Usa Internet: hay que llamarlo fuera del hilo principal. */
     static Version consultar() throws IOException, JSONException {
-        HttpURLConnection c = (HttpURLConnection) new URL(ARCHIVO).openConnection();
-        c.setConnectTimeout(10_000);
-        c.setReadTimeout(10_000);
-        c.setUseCaches(false);
-        try {
-            if (c.getResponseCode() != 200) throw new IOException("GitHub respondió " + c.getResponseCode());
-            try (InputStream entrada = c.getInputStream(); ByteArrayOutputStream salida = new ByteArrayOutputStream()) {
-                byte[] trozo = new byte[2048];
-                for (int n; (n = entrada.read(trozo)) != -1; ) {
-                    salida.write(trozo, 0, n);
-                    if (salida.size() > TAMANO_MAXIMO) throw new IOException("Respuesta demasiado grande");
-                }
-                return leer(new String(salida.toByteArray(), StandardCharsets.UTF_8));
-            }
-        } finally {
-            c.disconnect();
-        }
+        return leer(new String(Red.leer(ARCHIVO, TAMANO_MAXIMO), StandardCharsets.UTF_8));
     }
 }

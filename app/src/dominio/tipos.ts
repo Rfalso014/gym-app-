@@ -5,8 +5,8 @@ import { z } from 'zod'
 // Zod puede generar código sobre la marcha para ir más rápido. La política de seguridad de la app lo prohíbe, así que se apaga.
 z.config({ jitless: true })
 
-export const GRUPOS = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Antebrazos', 'Piernas', 'Glúteos', 'Pantorrillas', 'Abdomen'] as const
-export const EQUIPOS = ['Barra', 'Mancuernas', 'Polea', 'Máquina', 'Banda', 'Pesa rusa', 'Sin equipo'] as const
+export const GRUPOS = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Antebrazos', 'Piernas', 'Glúteos', 'Pantorrillas', 'Abdomen', 'Cardio'] as const
+export const EQUIPOS = ['Barra', 'Mancuernas', 'Polea', 'Máquina', 'Banda', 'Pesa rusa', 'Balón', 'Otro', 'Sin equipo'] as const
 
 const id = z.string().min(1).max(80)
 const texto = z.string().max(2000)

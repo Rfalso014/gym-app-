@@ -2,22 +2,34 @@ import './ayuda'
 import { beforeEach, expect, test } from 'vitest'
 import { bd, guardarAjustes, leerAjustes } from '../src/datos/bd'
 import { crearCopia, leerCopia, restaurar } from '../src/datos/copia'
-import { CATALOGO, filtrar } from '../src/dominio/catalogo'
+import { animacionDe, CATALOGO, esVariante, filtrar, normalizar } from '../src/dominio/catalogo'
 import { leerNumero, num, reloj } from '../src/dominio/numeros'
 import { esquemaEjercicio, GRUPOS } from '../src/dominio/tipos'
 
 beforeEach(async () => { await Promise.all(bd.tables.map((t) => t.clear())) })
 
-test('el catálogo es válido, sin repetidos y cubre los diez grupos', () => {
+test('el catálogo es válido, sin repetidos y cubre todos los grupos', () => {
   for (const e of CATALOGO) expect(esquemaEjercicio.safeParse(e).success, e.nombre).toBe(true)
   expect(new Set(CATALOGO.map((e) => e.id)).size).toBe(CATALOGO.length)
+  expect(new Set(CATALOGO.map((e) => normalizar(e.nombre))).size).toBe(CATALOGO.length)
   for (const g of GRUPOS) expect(CATALOGO.filter((e) => e.grupo === g).length, g).toBeGreaterThanOrEqual(3)
   for (const e of CATALOGO) expect(e.secundarios, e.nombre).not.toContain(e.grupo)
 })
 
-test('busca sin tildes, por palabras sueltas y por grupo', () => {
-  expect(filtrar(CATALOGO, 'TRICEPS', null).map((e) => e.id)).toEqual(['extension-polea'])
-  expect(filtrar(CATALOGO, 'banca press', 'Pecho').map((e) => e.id)).toEqual(['press-banca'])
+test('cada ejercicio de la biblioteca tiene su propia animación; los tuyos, ninguna', () => {
+  const codigos = CATALOGO.map((e) => animacionDe(e.id))
+  for (const c of codigos) expect(c).toMatch(/^[A-Za-z0-9]{7}$/)
+  expect(new Set(codigos).size).toBe(codigos.length)
+  expect(animacionDe(crypto.randomUUID())).toBeUndefined()
+  expect(CATALOGO.filter((e) => esVariante(e.id)).map((e) => e.id)).toEqual(['face-pull', 'hip-thrust', 'plancha', 'crunch-polea'])
+})
+
+test('busca sin tildes, por palabras sueltas, por grupo y por equipo', () => {
+  const triceps = filtrar(CATALOGO, 'TRICEPS', null)
+  expect(triceps[0]!.id).toBe('extension-polea') // los básicos salen primero
+  expect(triceps.length).toBeGreaterThan(20)
+  expect(filtrar(CATALOGO, 'banca press', 'Pecho')[0]!.id).toBe('press-banca')
+  expect(new Set(filtrar(CATALOGO, '', 'Pecho', 'Polea').map((e) => `${e.grupo} ${e.equipo}`))).toEqual(new Set(['Pecho Polea']))
   expect(filtrar(CATALOGO, 'zzz', null)).toEqual([])
 })
 

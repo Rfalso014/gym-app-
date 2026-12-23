@@ -43,7 +43,7 @@
         </provider>
     </application>
 
-    <!-- Solo se usa para buscar y descargar versiones nuevas en GitHub (Version.java). No se envía ningún dato tuyo. -->
+    <!-- Solo se usa para las versiones nuevas (Version.java) y las animaciones de los ejercicios (ExerciseDb.java). No se envía ningún dato tuyo. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Actualizarse sola. La primera vez, Android te pide permitirlo. Solo acepta versiones con la misma firma. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

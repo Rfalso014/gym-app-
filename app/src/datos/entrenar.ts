@@ -27,7 +27,7 @@ async function prepararSeries(sesion: Sesion, e: EjercicioDeRutina, hecha: boole
 
 async function crear(rutina: Rutina | undefined, inicio: number, fin?: number): Promise<Sesion> {
   const sesion: Sesion = {
-    id: nuevoId(), rutinaId: rutina?.id, nombre: rutina?.nombre ?? 'Entrenamiento libre', inicio, fin,
+    id: nuevoId(), rutinaId: rutina?.id, nombre: rutina?.nombre ?? 'Entreno libre', inicio, fin,
     ejercicios: (rutina?.ejercicios ?? []).map((e) => ({ ejercicioId: e.ejercicioId, descanso: e.descanso, nota: '' })),
   }
   const series = (await Promise.all((rutina?.ejercicios ?? []).map((e) => prepararSeries(sesion, e, fin !== undefined)))).flat()

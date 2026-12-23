@@ -19,3 +19,7 @@ npm run dev
 Para publicar una versión: `./publicar.sh 1.2.0 "Qué hay de nuevo"`.
 
 La explicación de cada parte está en [docs](docs).
+
+## Créditos
+
+Animaciones y datos de ejercicios: [ExerciseDB, de AscendAPI](https://ascendapi.com). Su versión gratis es solo para uso personal. Las animaciones no están en este repositorio: las descarga cada teléfono.
