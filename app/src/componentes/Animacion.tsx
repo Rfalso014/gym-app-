@@ -29,18 +29,18 @@ export function PanelAnimacion({ ejercicio }: { ejercicio: Ejercicio }) {
   const [quieta, setQuieta] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   if (fallo === 'NO_EXISTE') return null
   return (
-    <section className="flex flex-col items-center gap-3 rounded-3xl border border-linea p-4">
+    <section className="flex flex-col items-center gap-3 rounded-[22px] border border-pista p-4">
       {url ? (
-        <div className="relative w-full">
+        <div className="relative w-full rounded-2xl bg-white">{/* siempre blanco: es el fondo de los dibujos de ExerciseDB */}
           {quieta ? <PrimerCuadro url={url} className="mx-auto size-64" /> : <img src={url} alt={`Animación de ${ejercicio.nombre}`} className="mx-auto size-64 object-contain" />}
-          <BotonIcono etiqueta={quieta ? 'Reproducir animación' : 'Pausar animación'} className="absolute right-0 bottom-0 bg-lila text-violeta" onClick={() => setQuieta(!quieta)}>{quieta ? <Play size={20} aria-hidden /> : <Pause size={20} aria-hidden />}</BotonIcono>
+          <BotonIcono etiqueta={quieta ? 'Reproducir animación' : 'Pausar animación'} className="absolute right-0 bottom-0 bg-carta text-acento" onClick={() => setQuieta(!quieta)}>{quieta ? <Play size={20} aria-hidden /> : <Pause size={20} aria-hidden />}</BotonIcono>
         </div>
       ) : fallo ? (
         <div className="flex h-64 flex-col items-center justify-center gap-4 text-center"><p className="text-gris">Necesitas internet la primera vez que ves este ejercicio.</p><Boton estilo="suave" onClick={reintentar}>Reintentar</Boton></div>
       ) : <p role="status" className="grid h-64 place-items-center text-gris">Descargando animación…</p>}
       <p className="text-center text-sm text-gris">
         {esVariante(ejercicio.id) && <strong className="block text-tinta">Muestra una variante parecida</strong>}
-        Animación de <a href="https://ascendapi.com" target="_blank" rel="noreferrer" className="font-semibold text-violeta underline underline-offset-2">ExerciseDB, de AscendAPI</a>
+        Animación de <a href="https://ascendapi.com" target="_blank" rel="noreferrer" className="font-semibold text-acento underline underline-offset-2">ExerciseDB, de AscendAPI</a>
       </p>
     </section>
   )

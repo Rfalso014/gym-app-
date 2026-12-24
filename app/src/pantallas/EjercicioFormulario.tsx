@@ -63,7 +63,7 @@ function Formulario({ inicial }: { inicial: Ejercicio }) {
       <section className="flex flex-col gap-2"><h2 className="text-sm font-semibold">Equipo</h2><Fichas etiqueta="Equipo" opciones={opciones(EQUIPOS)} elegidas={[e.equipo]} alElegir={(equipo) => poner({ equipo })} /></section>
       <section className="flex flex-col gap-2"><h2 className="text-sm font-semibold">Qué se anota</h2><Fichas etiqueta="Qué se anota" opciones={[{ valor: 'peso', texto: 'Kilos y repeticiones' }, { valor: 'cuerpo', texto: 'Repeticiones' }, { valor: 'tiempo', texto: 'Segundos' }] as const} elegidas={[e.tipo]} alElegir={(tipo) => poner({ tipo })} /></section>
       <label className="flex flex-col gap-1.5 text-sm font-semibold">Instrucciones
-        <textarea value={pasos} onChange={(x) => setPasos(x.target.value)} rows={5} maxLength={2000} placeholder="Un paso en cada línea" className="rounded-2xl bg-lila p-4 text-base font-normal placeholder:text-gris" />
+        <textarea value={pasos} onChange={(x) => setPasos(x.target.value)} rows={5} maxLength={2000} placeholder="Un paso en cada línea" className="rounded-2xl bg-carta p-4 text-base font-normal placeholder:text-gris" />
       </label>
       <Campo etiqueta="Enlace a un video" type="url" inputMode="url" placeholder="https://" value={e.video ?? ''} error={error.video} ayuda="Opcional. Se abre en el navegador." onChange={(x) => { poner({ video: x.target.value }); setError({}) }} />
       {e.id && <Boton estilo="peligro" onClick={borrar}>Borrar ejercicio</Boton>}

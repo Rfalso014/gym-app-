@@ -11,7 +11,7 @@ export function EnCurso() {
   const d = useDescanso()
   if (!sesion) return null
   return (
-    <Link to="/entrenar" className="fondo-violeta flex min-h-14 shrink-0 items-center gap-3 px-5 text-white">
+    <Link to="/entrenar" className="bg-acento flex min-h-14 shrink-0 items-center gap-3 px-5 text-sobre">
       <Dumbbell size={21} aria-hidden />
       <strong className="min-w-0 flex-1 truncate font-semibold">{sesion.nombre}</strong>
       <span className="text-[15px] tabular-nums">{d.enMarcha ? `Descanso ${reloj(d.quedan)}` : 'En curso'}</span>

@@ -5,7 +5,7 @@ const miercoles = new Date(2026, 11, 23) // los meses empiezan en 0: 11 es dicie
 
 test('escribe la fecha y el mes en español', () => {
   expect(fechaLarga(miercoles)).toBe('Miércoles 23 de diciembre')
-  expect(nombreDelMes(2026, 11)).toBe('Diciembre de 2026')
+  expect(nombreDelMes(2026, 11)).toBe('Diciembre')
 })
 
 test('la semana empieza en lunes', () => {

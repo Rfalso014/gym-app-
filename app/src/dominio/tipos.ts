@@ -89,11 +89,12 @@ export const esquemaPasos = z.object({
 })
 export type Pasos = z.infer<typeof esquemaPasos>
 
-export const TIPOS_OBJETIVO = ['fuerza', 'peso', 'volumen', 'frecuencia', 'pasos'] as const
+export const TIPOS_OBJETIVO = ['fuerza', 'peso', 'medida', 'volumen', 'frecuencia', 'pasos'] as const
 export const esquemaObjetivo = z.object({
   id,
   tipo: z.enum(TIPOS_OBJETIVO),
-  ejercicioId: id.optional(),
+  ejercicioId: id.optional(), // solo en «fuerza»
+  medida: z.enum(CAMPOS_MEDIDA.map(([c]) => c)).optional(), // solo en «medida»
   inicio: z.number().min(0),
   meta: z.number().positive(),
   creado: fecha,
@@ -101,6 +102,13 @@ export const esquemaObjetivo = z.object({
 })
 export type Objetivo = z.infer<typeof esquemaObjetivo>
 
+export const ANIMALES = ['Lobo', 'Oso', 'León', 'Toro', 'Águila'] as const
+export type AnimalElegido = (typeof ANIMALES)[number]
+/** Cada sonido es un archivo de public/sonidos con el mismo nombre en minúsculas. */
+export const SONIDOS = ['Campana', 'Silbato', 'Digital', 'Gong', 'Suave'] as const
+export type Sonido = (typeof SONIDOS)[number]
+
+// Los ajustes añadidos después de la primera versión llevan `default`: así una copia antigua se puede restaurar.
 export const esquemaAjustes = z.object({
   id: z.literal('ajustes'),
   nombre: z.string().max(40),
@@ -117,12 +125,18 @@ export const esquemaAjustes = z.object({
   horaRecordatorio: z.string().regex(/^\d{2}:\d{2}$/),
   sensorPasos: z.boolean(),
   ultimaCopia: fecha.optional(),
+  tema: z.enum(['sistema', 'claro', 'oscuro']).default('sistema'),
+  animal: z.enum(ANIMALES).default('Lobo'),
+  sonidoAlarma: z.enum(SONIDOS).default('Campana'),
+  /** Ya se vio la bienvenida */
+  bienvenida: z.boolean().default(false),
 })
 export type Ajustes = z.infer<typeof esquemaAjustes>
 
 export const AJUSTES_INICIALES: Ajustes = {
   id: 'ajustes', nombre: '', proposito: '', metaSemanal: 3, metaPasos: 8000, barra: 20, descanso: 90, sonido: true, vibracion: true,
   pantallaEncendida: true, recordatorios: false, horaRecordatorio: '18:00', sensorPasos: false,
+  tema: 'sistema', animal: 'Lobo', sonidoAlarma: 'Campana', bienvenida: false,
 }
 
 /** Imagen guardada: «progreso», «perfil» o la foto que pones a un ejercicio. */

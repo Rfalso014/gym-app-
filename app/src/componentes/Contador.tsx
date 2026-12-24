@@ -1,28 +1,39 @@
+import { Minus, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { leerNumero, num } from '../dominio/numeros'
 
-type Props = { etiqueta: string; valor: number; paso: number; maximo: number; entero?: boolean; alCambiar: (v: number) => void }
+type Props = { etiqueta: string; valor: number; paso: number; minimo?: number; maximo: number; entero?: boolean; compacto?: boolean; alCambiar: (v: number) => void }
 
 /** Número grande con − y +. También se puede tocar el número y escribirlo. */
-export function Contador({ etiqueta, valor, paso, maximo, entero, alCambiar }: Props) {
+export function Contador({ etiqueta, valor, paso, minimo = 0, maximo, entero, compacto, alCambiar }: Props) {
   const bonito = num(valor, 2).replace(/\./g, '')
   const [texto, setTexto] = useState(bonito)
   useEffect(() => setTexto(bonito), [bonito])
-  const mover = (d: number) => alCambiar(Math.min(maximo, Math.max(0, valor + d)))
+  const mover = (d: number) => alCambiar(Math.min(maximo, Math.max(minimo, valor + d)))
   function confirmarTexto() {
     const n = leerNumero(texto)
-    if (n === undefined || n > maximo || (entero && !Number.isInteger(n))) setTexto(bonito)
+    if (n === undefined || n < minimo || n > maximo || (entero && !Number.isInteger(n))) setTexto(bonito)
     else if (n !== valor) alCambiar(n)
   }
-  const boton = 'pulsable h-15 w-12 shrink-0 text-[27px] font-semibold text-violeta'
-  return (
-    <div className="flex min-w-0 flex-1 items-center rounded-[18px] bg-lila">
-      <button type="button" aria-label={`Menos ${etiqueta}`} onClick={() => mover(-paso)} className={boton}>−</button>
-      <label className="flex min-w-0 flex-1 flex-col items-center py-1.5 text-[13px] text-gris">
-        <input value={texto} inputMode={entero ? 'numeric' : 'decimal'} aria-label={etiqueta} onFocus={(e) => e.target.select()} onChange={(e) => setTexto(e.target.value)} onBlur={confirmarTexto} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} className="w-full bg-transparent text-center text-2xl leading-tight font-bold text-tinta outline-none focus:underline" />
-        <span aria-hidden>{etiqueta}</span>
-      </label>
-      <button type="button" aria-label={`Más ${etiqueta}`} onClick={() => mover(paso)} className={boton}>+</button>
+  const boton = (signo: 1 | -1) => (
+    <button type="button" aria-label={`${signo > 0 ? 'Más' : 'Menos'} ${etiqueta}`} onClick={() => mover(signo * paso)} className={`pulsable grid shrink-0 place-items-center rounded-full ${compacto ? 'h-11 w-10' : 'size-13 bg-fondo'}`}>
+      {signo > 0 ? <Plus size={compacto ? 18 : 23} aria-hidden /> : <Minus size={compacto ? 18 : 23} aria-hidden />}
+    </button>
+  )
+  const numero = (
+    <input value={texto} inputMode={entero ? 'numeric' : 'decimal'} aria-label={etiqueta} onFocus={(e) => e.target.select()} onChange={(e) => setTexto(e.target.value)} onBlur={confirmarTexto} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+      className={`w-full min-w-0 rounded-lg bg-transparent text-center font-semibold tabular-nums ${compacto ? 'h-11 text-lg' : 'h-12 text-[40px] leading-none'}`} />
+  )
+  return compacto ? (
+    <div className="min-w-0 rounded-2xl bg-fondo px-1 pt-2">
+      <span aria-hidden className="block text-center text-[13px] text-gris">{etiqueta}</span>
+      <div className="flex items-center">{boton(-1)}{numero}{boton(1)}</div>
+    </div>
+  ) : (
+    <div className="flex min-w-0 flex-1 flex-col items-center gap-2 rounded-[22px] bg-carta px-2 py-3">
+      <span aria-hidden className="text-sm text-gris">{etiqueta}</span>
+      {numero}
+      <div className="flex gap-3">{boton(-1)}{boton(1)}</div>
     </div>
   )
 }

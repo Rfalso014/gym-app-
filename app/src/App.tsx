@@ -1,12 +1,17 @@
-import { App as Telefono } from '@capacitor/app'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
-import { BarraInferior, SECCIONES } from './componentes/BarraInferior'
+import { BarraInferior, tieneBarra } from './componentes/BarraInferior'
 import { EnCurso } from './componentes/EnCurso'
 import { Mensajes } from './componentes/Mensajes'
-import { sincronizarPasos } from './datos/pasos'
+import { seguirPasos } from './datos/pasos'
+import { leerAjustes } from './datos/bd'
+import { ponerTema } from './estado/tema'
 import { useBuscarVersion } from './nativo/actualizaciones'
 import { useBotonAtras } from './nativo/botonAtras'
+import { useRutaPedida, useWidgets } from './nativo/widgets'
+import { AjustesVista } from './pantallas/AjustesVista'
+import { Bienvenida } from './pantallas/Bienvenida'
 import { Calendario } from './pantallas/Calendario'
 import { EjercicioFicha } from './pantallas/EjercicioFicha'
 import { EjercicioFormulario } from './pantallas/EjercicioFormulario'
@@ -24,21 +29,20 @@ import { Rutinas } from './pantallas/Rutinas'
 import { RutinaVista } from './pantallas/RutinaVista'
 import { SesionVista } from './pantallas/SesionVista'
 
-/** Lee los pasos al abrir la app y cada vez que vuelves a ella. */
-function usePasosAlDia() {
-  useEffect(() => {
-    const leer = () => void sincronizarPasos().catch(console.warn)
-    leer()
-    const escucha = Telefono.addListener('resume', leer)
-    return () => void escucha.then((e) => e.remove())
-  }, [])
+/** Aplica el aspecto guardado, también después de restaurar una copia. */
+function useTema() {
+  const tema = useLiveQuery(leerAjustes)?.tema
+  useEffect(() => { if (tema) ponerTema(tema) }, [tema])
 }
 
 /** Qué pantalla corresponde a cada dirección. */
 function Contenido() {
   useBotonAtras()
-  usePasosAlDia()
+  useEffect(seguirPasos, [])
+  useWidgets()
+  useRutaPedida()
   useBuscarVersion()
+  useTema()
   const { pathname } = useLocation()
   return (
     // 100dvh = alto visible real. La barra inferior queda fija y solo se desplaza el contenido.
@@ -62,12 +66,14 @@ function Contenido() {
         <Route path="/objetivos" element={<Objetivos />} />
         <Route path="/calendario" element={<Calendario />} />
         <Route path="/perfil" element={<Perfil />} />
+        <Route path="/ajustes" element={<AjustesVista />} />
+        <Route path="/bienvenida" element={<Bienvenida />} />
         {/* Cualquier dirección desconocida lleva a Inicio */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-      {pathname !== '/entrenar' && <EnCurso />}
+      {pathname !== '/entrenar' && pathname !== '/bienvenida' && <EnCurso />}
       {/* La barra solo está en las cinco secciones; las demás pantallas tienen flecha para volver */}
-      {SECCIONES.some((s) => s.ruta === pathname) && <BarraInferior />}
+      {tieneBarra(pathname) && <BarraInferior />}
       <Mensajes />
     </div>
   )

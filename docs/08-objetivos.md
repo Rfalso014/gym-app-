@@ -1,7 +1,7 @@
 # Etapa 8: objetivos, retos e insignias
 
 ## Resumen
-Cinco tipos de objetivo, retos semanales, racha y once insignias. Todo sale de tus datos reales.
+La sección se llama «Metas». Hay seis tipos: peso corporal, una medida (cintura, brazo…), fuerza, kilos, días y pasos. Además, retos semanales, racha y once insignias. Todo sale de tus datos reales.
 
 ## Cómo funciona
 | Archivo | Qué hace |
@@ -12,9 +12,10 @@ Cinco tipos de objetivo, retos semanales, racha y once insignias. Todo sale de t
 - **Racha**: semanas seguidas cumpliendo tus días por semana. Se cuentan semanas, no días, porque descansar también es entrenar. La semana actual suma cuando la cumples, pero no rompe la racha antes de acabar.
 - **Retos**: se adaptan a ti. Uno es levantar más que la semana pasada.
 - **Objetivos**: al cumplirse guardan la fecha y ya no se pierden, aunque después bajes.
+- **Peso y medidas**: avanzan desde el valor que tenías al crear la meta, tanto si quieres subir como bajar. Si nunca lo has anotado, se pregunta al crearla.
 - **Masa muscular**: la app no puede medirla. Usa el objetivo de peso junto con tus medidas.
 
-Si cambias tus días por semana en Perfil, la racha se vuelve a calcular con la nueva meta.
+Si cambias tus días por semana en Ajustes, la racha se vuelve a calcular con la nueva meta.
 
 ## Dependencias
 Ninguna nueva.

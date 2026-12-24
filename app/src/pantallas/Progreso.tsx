@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Camera, ChartNoAxesCombined, Footprints, Ruler, Target, Trophy } from 'lucide-react'
+import { CalendarDays, Camera, ChartNoAxesColumn, Footprints, Ruler, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { FilaEnlace } from '../componentes/Enlaces'
@@ -48,12 +48,12 @@ export function Progreso() {
 
   return (
     <Pantalla titulo="Tu progreso">
-      {!series.length && <EstadoVacio Icono={ChartNoAxesCombined} titulo="Aún no hay nada que comparar" texto="Termina un entrenamiento y aquí verás cómo cambia tu fuerza."><Boton onClick={() => void navegar('/rutinas')}>Ver rutinas</Boton></EstadoVacio>}
+      {!series.length && <EstadoVacio Icono={ChartNoAxesColumn} titulo="Aún no hay nada que comparar" texto="Termina un entrenamiento y aquí verás cómo cambia tu fuerza."><Boton onClick={() => void navegar('/rutinas')}>Ver rutinas</Boton></EstadoVacio>}
       {ejercicio && (
         <>
-          <section className="flex flex-col gap-3.5 rounded-3xl bg-lila p-4">
-            <select aria-label="Ejercicio" value={id} onChange={(e) => setElegido(e.target.value)} className="h-12 w-full rounded-2xl bg-white px-3.5 text-[17px] font-bold">{hechos.map((x) => <option key={x} value={x}>{ver(x).nombre}</option>)}</select>
-            <div className="rounded-[18px] bg-white"><Pestanas opciones={Object.keys(RANGOS) as Rango[]} elegida={rango} alElegir={setRango} /></div>
+          <section className="flex flex-col gap-3.5 rounded-[22px] bg-azul p-4">
+            <select aria-label="Ejercicio" value={id} onChange={(e) => setElegido(e.target.value)} className="h-12 w-full rounded-2xl bg-fondo px-3.5 text-[17px] font-semibold">{hechos.map((x) => <option key={x} value={x}>{ver(x).nombre}</option>)}</select>
+            <div className="rounded-[18px]"><Pestanas opciones={Object.keys(RANGOS) as Rango[]} elegida={rango} alElegir={setRango} /></div>
             {curva.length ? <Grafica key={`${id}${rango}`} puntos={curva} tipo="linea" unidad={unidad} nombre={`Mejor serie de ${ejercicio.nombre}`} /> : <p className="py-6 text-center text-gris">No lo hiciste en este periodo.</p>}
             <p className="text-sm text-gris">Tu serie más {ejercicio.tipo === 'peso' ? 'pesada' : 'larga'} de cada día.{cambio !== 0 && <strong className="text-tinta"> {cambio > 0 ? '+' : '−'}{num(Math.abs(cambio))} {unidad} en este periodo.</strong>}</p>
           </section>
@@ -68,16 +68,15 @@ export function Progreso() {
 
           <section className="flex flex-col gap-1">
             <Titulo>Tus récords</Titulo>
-            <ul>{records.map(({ x, s }) => <li key={x.id}><button type="button" onClick={() => void navegar(`/ejercicios/${x.id}`)} className="flex min-h-14 w-full items-center gap-3 border-b border-linea py-2 text-left"><Trophy size={20} className="shrink-0 text-violeta" aria-hidden /><span className="min-w-0 flex-1"><strong className="block font-semibold">{x.nombre}</strong><span className="text-sm text-gris">{cuando(new Date(s!.fecha))}</span></span><strong className="shrink-0 font-bold">{textoSerie(s!, x.tipo)}</strong></button></li>)}</ul>
+            <ul>{records.map(({ x, s }) => <li key={x.id}><button type="button" onClick={() => void navegar(`/ejercicios/${x.id}`)} className="flex min-h-14 w-full items-center gap-3 border-b border-pista py-2 text-left"><Trophy size={20} className="shrink-0 text-acento" aria-hidden /><span className="min-w-0 flex-1"><strong className="block font-semibold">{x.nombre}</strong><span className="text-sm text-gris">{cuando(new Date(s!.fecha))}</span></span><strong className="shrink-0 font-semibold">{textoSerie(s!, x.tipo)}</strong></button></li>)}</ul>
           </section>
         </>
       )}
-      <section className="flex flex-col gap-2.5">
-        <Titulo>Tu cuerpo y tus metas</Titulo>
-        <FilaEnlace Icono={Ruler} titulo="Peso y medidas" ruta="/medidas" />
-        <FilaEnlace Icono={Camera} titulo="Fotos" ruta="/fotos" />
-        <FilaEnlace Icono={Footprints} titulo="Pasos" ruta="/pasos" />
-        <FilaEnlace Icono={Target} titulo="Objetivos y logros" ruta="/objetivos" />
+      <section className="rounded-[22px] bg-carta px-4 py-1">
+        <FilaEnlace Icono={CalendarDays} titulo="Calendario" texto="Qué días entrenaste" ruta="/calendario" />
+        <FilaEnlace Icono={Ruler} titulo="Peso y medidas" texto="Peso, cintura, brazo y más" ruta="/medidas" />
+        <FilaEnlace Icono={Camera} titulo="Fotos" texto="Compara antes y después" ruta="/fotos" />
+        <FilaEnlace Icono={Footprints} titulo="Pasos" texto="Día a día" ruta="/pasos" />
       </section>
     </Pantalla>
   )

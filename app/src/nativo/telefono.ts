@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin } from '@capacitor/core'
+import { Capacitor, type PluginListenerHandle, registerPlugin } from '@capacitor/core'
 
 /** Funciones propias escritas en Java: ver android/.../TelefonoPlugin.java */
 type Telefono = {
@@ -9,6 +9,8 @@ type Telefono = {
   desactivarPasos(): Promise<void>
   /** Pasos medidos en cada tramo (milisegundos). null = sin medición en ese tramo. */
   leerPasos(o: { tramos: { inicio: number; fin: number }[] }): Promise<{ pasos: (number | null)[] }>
+  /** Avisa cuando das pasos con la app abierta. */
+  addListener(evento: 'pasos', f: () => void): Promise<PluginListenerHandle>
   mantenerEncendida(o: { activa: boolean }): Promise<void>
 }
 

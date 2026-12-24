@@ -10,6 +10,8 @@ Creas rutinas con nombre, días y ejercicios. Cada ejercicio lleva series, repet
 | `pantallas/RutinaVista.tsx` | Consultar una rutina |
 | `pantallas/RutinaEditor.tsx` | Crearla o cambiarla |
 
+Desde la ficha de un ejercicio, «Añadir a una rutina» lo suma a la que elijas. En la bienvenida, la app puede crear tus primeras rutinas (ver [12](12-rediseno.md)).
+
 El editor trabaja con un **borrador**. Hasta que pulsas Guardar, la rutina original sigue igual.
 
 **Cambio respecto al plan:** los ejercicios van dentro de la rutina, no en otra tabla. Siempre se leen juntos y así el código es más simple.

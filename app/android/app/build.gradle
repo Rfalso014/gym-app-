@@ -43,6 +43,10 @@ android {
         }
     }
     buildTypes {
+        // Versión de prueba: otro identificador, así se instala al lado de la app normal sin tocar sus datos.
+        debug {
+            applicationIdSuffix ".prueba"
+        }
         release {
             if (firma.archivo) signingConfig signingConfigs.release
             // Reducir el código puede quitar piezas que Capacitor busca por su nombre.

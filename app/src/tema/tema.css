@@ -1,45 +1,87 @@
 @import 'tailwindcss';
 
 /*
-  Colores y letra de la app. Tailwind crea clases con estos nombres:
-  --color-violeta  →  bg-violeta, text-violeta, border-violeta...
+  Colores de la app, en claro y en oscuro. Tailwind crea clases con estos nombres:
+  --color-acento  →  bg-acento, text-acento, border-acento...
   Para cambiar un color en toda la app, basta con cambiarlo aquí.
 */
-@theme {
-  --font-sans: 'Onest Variable', system-ui, sans-serif;
-  --color-violeta: #4b22d6;
-  --color-violeta-vivo: #6a3df0;
-  --color-violeta-hondo: #35149f;
-  --color-lila: #f4f1fe;       /* fondo de tarjetas */
-  --color-lila-medio: #dcd2fb; /* anillos y barras sin rellenar */
-  --color-tinta: #17133b;      /* texto principal */
-  --color-gris: #5f5a7e;       /* texto secundario */
-  --color-linea: #e9e4fa;
+:root {
+  color-scheme: light;
+  --fondo: #ffffff;
+  --carta: #edf1ea;       /* fondo de tarjetas */
+  --tinta: #17251c;       /* texto principal */
+  --gris: #56635a;        /* texto secundario */
+  --acento: #23553f;      /* botones principales */
+  --sobre: #ffffff;       /* texto encima del acento */
+  --pista: #cfd9cc;       /* líneas y barras sin rellenar */
+  --verde: #d3e3cd;       /* tarjetas de color */
+  --azul: #cfe1e6;
+  --melocoton: #f2dcc4;
+  --arena: #eae3bc;
+  --musculo: #bf4b27;     /* músculo que trabaja */
+  --ayuda: #e59c75;       /* músculos que ayudan */
+  --cuerpo: #fafcf8;      /* resto del cuerpo */
+  --monte: #23553f;       /* montañas */
+  --peligro: #a5122f;
+  --peligro-suave: #fbe7e9;
+}
+:root[data-tema='oscuro'] {
+  color-scheme: dark; /* también oscurece los calendarios y listas del sistema */
+  --fondo: #0f1712;
+  --carta: #1b261f;
+  --tinta: #eaf0e8;
+  --gris: #a3b1a4;
+  --acento: #8fc7a2;
+  --sobre: #0f1f16;
+  --pista: #35443a;
+  --verde: #223a2d;
+  --azul: #1e343a;
+  --melocoton: #46321f;
+  --arena: #3b371c;
+  --musculo: #f0835c;
+  --ayuda: #b9764f;
+  --cuerpo: #4a6153;
+  --monte: #4a8163;
+  --peligro: #ffa3ae;
+  --peligro-suave: #41202a;
+}
+
+@theme inline {
+  --font-sans: 'Outfit Variable', system-ui, sans-serif;
+  --color-fondo: var(--fondo);
+  --color-carta: var(--carta);
+  --color-tinta: var(--tinta);
+  --color-gris: var(--gris);
+  --color-acento: var(--acento);
+  --color-sobre: var(--sobre);
+  --color-pista: var(--pista);
+  --color-verde: var(--verde);
+  --color-azul: var(--azul);
+  --color-melocoton: var(--melocoton);
+  --color-arena: var(--arena);
+  --color-musculo: var(--musculo);
+  --color-ayuda: var(--ayuda);
+  --color-peligro: var(--peligro);
+  --color-peligro-suave: var(--peligro-suave);
 }
 
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
   body {
-    background: #fff;
-    color: var(--color-tinta);
+    background: var(--fondo);
+    color: var(--tinta);
     /* En una app no debe aparecer el destello gris al tocar ni seleccionarse el texto de los botones */
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
   }
   button, a { user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
-  :focus-visible { outline: 3px solid #a58bff; outline-offset: 2px; }
-}
-
-/* Fondo violeta de las tarjetas destacadas y los botones principales */
-@utility fondo-violeta {
-  background: linear-gradient(110deg, var(--color-violeta) 35%, var(--color-violeta-vivo));
+  :focus-visible { outline: 3px solid var(--musculo); outline-offset: 2px; }
 }
 
 /* Respuesta al dedo: se encoge un poco mientras se pulsa */
 @utility pulsable {
-  transition: transform 120ms ease-out;
+  transition: transform 120ms ease-out, background-color 200ms;
   &:active { transform: scale(0.97); }
-  @media (prefers-reduced-motion: reduce) { transition: none; &:active { transform: none; } }
 }
 
 /* Filas que se deslizan a los lados sin mostrar la barra */
@@ -47,7 +89,29 @@
 
 /* Los paneles suben desde abajo y el fondo se oscurece */
 .hoja { animation: subir 260ms cubic-bezier(0.22, 1, 0.36, 1); }
-.hoja::backdrop { background: rgb(23 19 59 / 0.5); animation: aparecer 200ms ease-out; }
+.hoja::backdrop { background: rgb(8 12 10 / 0.6); animation: aparecer 200ms ease-out; }
+
+/* El contenido de cada pantalla entra poco a poco, de arriba abajo */
+.entrada > * { animation: entrar 280ms ease-out backwards; }
+.entrada > :nth-child(2) { animation-delay: 40ms; }
+.entrada > :nth-child(3) { animation-delay: 80ms; }
+.entrada > :nth-child(n + 4) { animation-delay: 120ms; }
+
+.crece { transform-origin: left; animation: crecer 500ms ease-out; }
+.saluda { animation: saludar 500ms ease-out; }
+.salta { animation: saltar 450ms ease-out backwards; }
+.traza { stroke-dasharray: 520; animation: trazar 900ms ease-out; }
+
 @keyframes subir { from { transform: translateY(100%); } }
 @keyframes aparecer { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .hoja, .hoja::backdrop { animation: none; } }
+@keyframes entrar { from { opacity: 0; transform: translateY(12px); } }
+@keyframes crecer { from { transform: scaleX(0); } }
+@keyframes saludar { 0% { transform: scale(0.92); } 40% { transform: rotate(-5deg) scale(1.04); } 70% { transform: rotate(3deg); } }
+@keyframes saltar { 0% { transform: scale(0.75); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } }
+@keyframes trazar { from { stroke-dashoffset: 520; } }
+
+/* Quien pide menos movimiento en su teléfono no ve ninguna animación */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; }
+  .pulsable:active { transform: none; }
+}

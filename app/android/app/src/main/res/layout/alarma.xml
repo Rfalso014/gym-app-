@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fin del descanso con el teléfono bloqueado -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fitsSystemWindows="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_horizontal" android:padding="24dp">
+    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <ImageView android:layout_width="104dp" android:layout_height="104dp" android:src="@drawable/sol" android:contentDescription="@null" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:gravity="center" android:textColor="@color/tinta" android:textSize="40sp" android:textStyle="bold" android:text="¡A por otra!" />
+    <TextView android:id="@+id/despues" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:textColor="@color/tinta" android:textSize="19sp" />
+    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+    <androidx.appcompat.widget.AppCompatButton android:id="@+id/seguir" android:layout_width="match_parent" android:layout_height="60dp" android:layout_marginTop="0dp" android:background="@drawable/boton_acento" android:textAllCaps="false" android:textColor="@color/sobre" android:textSize="18sp" android:text="Seguir" />
+    <androidx.appcompat.widget.AppCompatButton android:id="@+id/cerrar" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="10dp" android:background="@drawable/boton_claro" android:textAllCaps="false" android:textColor="@color/tinta" android:textSize="18sp" android:text="Apagar alarma" />
+</LinearLayout>
+</FrameLayout>

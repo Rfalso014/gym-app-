@@ -4,18 +4,19 @@ import { useEffect, useId, useState } from 'react'
 import { leerNumero, num } from '../dominio/numeros'
 
 const ESTILOS = {
-  principal: 'fondo-violeta text-white',
-  suave: 'bg-lila text-violeta',
-  borde: 'border-2 border-dashed border-[#b9a4ff] text-violeta',
-  peligro: 'bg-[#fdecef] text-[#a5122f]',
+  principal: 'bg-acento text-sobre',
+  suave: 'bg-carta text-tinta',
+  claro: 'bg-fondo text-tinta', // sobre una tarjeta de color
+  borde: 'border-2 border-dashed border-pista text-tinta',
+  peligro: 'bg-peligro-suave text-peligro',
 }
 
 /** Botón principal. Ignora el segundo toque de un doble toque (detail = 2): así nada se guarda dos veces. */
 export function Boton({ estilo = 'principal', className = '', onClick, ...resto }: ButtonHTMLAttributes<HTMLButtonElement> & { estilo?: keyof typeof ESTILOS }) {
-  return <button type="button" {...resto} onClick={(e) => { if (e.detail < 2) onClick?.(e) }} className={`pulsable flex min-h-13 items-center justify-center gap-2.5 rounded-[18px] px-5 text-base font-bold disabled:opacity-45 ${ESTILOS[estilo]} ${className}`} />
+  return <button type="button" {...resto} onClick={(e) => { if (e.detail < 2) onClick?.(e) }} className={`pulsable flex min-h-13 items-center justify-center gap-2.5 rounded-[18px] px-5 text-base font-semibold disabled:opacity-45 ${ESTILOS[estilo]} ${className}`} />
 }
 
-export const CLASE_CAMPO = 'h-13 w-full min-w-0 rounded-2xl bg-lila px-4 text-base placeholder:text-gris'
+export const CLASE_CAMPO = 'h-13 w-full min-w-0 rounded-2xl border-2 border-pista bg-carta px-4 text-base placeholder:text-gris'
 
 type PropsCampo = InputHTMLAttributes<HTMLInputElement> & { etiqueta: string; error?: string; ayuda?: string }
 
@@ -24,8 +25,8 @@ export function Campo({ etiqueta, error, ayuda, className = '', ...resto }: Prop
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
       <label htmlFor={id} className="text-sm font-semibold">{etiqueta}</label>
-      <input id={id} autoComplete="off" aria-invalid={!!error} aria-describedby={error || ayuda ? `${id}-n` : undefined} {...resto} className={`${CLASE_CAMPO} ${error ? 'ring-2 ring-[#a5122f]' : ''}`} />
-      {(error || ayuda) && <p id={`${id}-n`} className={`text-sm ${error ? 'font-semibold text-[#a5122f]' : 'text-gris'}`}>{error || ayuda}</p>}
+      <input id={id} autoComplete="off" aria-invalid={!!error} aria-describedby={error || ayuda ? `${id}-n` : undefined} {...resto} className={`${CLASE_CAMPO} ${error ? 'ring-2 ring-peligro' : ''}`} />
+      {(error || ayuda) && <p id={`${id}-n`} className={`text-sm ${error ? 'font-semibold text-peligro' : 'text-gris'}`}>{error || ayuda}</p>}
     </div>
   )
 }
@@ -74,7 +75,7 @@ export function Fichas<T extends string | number>({ opciones, elegidas, alElegir
       {opciones.map(({ valor, texto }) => {
         const si = elegidas.includes(valor)
         return (
-          <button key={valor} type="button" aria-pressed={si} onClick={() => alElegir(valor)} className={`h-11 shrink-0 rounded-full px-4.5 text-[15px] font-semibold ${si ? 'bg-violeta text-white' : 'bg-lila'}`}>
+          <button key={valor} type="button" aria-pressed={si} onClick={() => alElegir(valor)} className={`h-11 shrink-0 rounded-full px-4.5 text-[15px] font-semibold ${si ? 'bg-acento text-sobre' : 'bg-carta'}`}>
             {texto}
           </button>
         )
@@ -86,9 +87,9 @@ export function Fichas<T extends string | number>({ opciones, elegidas, alElegir
 /** Pestañas de ancho igual, con una sola elegida. */
 export function Pestanas<T extends string>({ opciones, elegida, alElegir }: { opciones: readonly T[]; elegida: T; alElegir: (v: T) => void }) {
   return (
-    <div className="flex rounded-[18px] bg-lila p-1">
+    <div className="flex rounded-[18px] bg-carta p-1">
       {opciones.map((o) => (
-        <button key={o} type="button" aria-pressed={o === elegida} onClick={() => alElegir(o)} className={`h-11 min-w-0 flex-1 rounded-[15px] text-[15px] font-semibold ${o === elegida ? 'bg-violeta text-white' : ''}`}>
+        <button key={o} type="button" aria-pressed={o === elegida} onClick={() => alElegir(o)} className={`h-11 min-w-0 flex-1 rounded-[15px] text-[15px] font-semibold ${o === elegida ? 'bg-acento text-sobre' : ''}`}>
           {o}
         </button>
       ))}
@@ -103,8 +104,8 @@ export function Interruptor({ titulo, texto, activo, alCambiar }: { titulo: stri
         <strong className="block font-semibold">{titulo}</strong>
         {texto && <span className="text-sm text-gris">{texto}</span>}
       </span>
-      <span className={`flex h-8 w-13 shrink-0 items-center rounded-full p-1 transition-colors ${activo ? 'bg-violeta' : 'bg-[#8b86a8]'}`}>
-        <span className={`size-6 rounded-full bg-white transition-transform ${activo ? 'translate-x-5' : ''}`} />
+      <span className={`flex h-8 w-13 shrink-0 items-center rounded-full p-1 transition-colors ${activo ? 'bg-acento' : 'bg-gris'}`}>
+        <span className={`size-6 rounded-full bg-fondo transition-transform duration-200 ${activo ? 'translate-x-5' : ''}`} />
       </span>
     </button>
   )
@@ -113,7 +114,7 @@ export function Interruptor({ titulo, texto, activo, alCambiar }: { titulo: stri
 export function Titulo({ children, extra }: { children: ReactNode; extra?: ReactNode }) {
   return (
     <div className="flex min-h-7 items-center justify-between gap-3">
-      <h2 className="text-lg font-bold">{children}</h2>
+      <h2 className="text-xl font-semibold">{children}</h2>
       {extra && <span className="text-sm text-gris">{extra}</span>}
     </div>
   )

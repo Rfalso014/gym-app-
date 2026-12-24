@@ -2,11 +2,12 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { Contador } from '../componentes/Contador'
 import { Hoja } from '../componentes/Hoja'
 import { ListaEjercicios } from '../componentes/ListaEjercicios'
 import { avisar, avisarError, confirmar } from '../componentes/Mensajes'
 import { Pantalla } from '../componentes/Pantalla'
-import { Boton, BotonIcono, Campo, CampoNumero, Titulo } from '../componentes/ui'
+import { Boton, BotonIcono, Campo, Titulo } from '../componentes/ui'
 import { bd, nuevoId } from '../datos/bd'
 import { useAjustes, useEjercicios } from '../datos/usar'
 import { INICIALES } from '../dominio/fechas'
@@ -59,14 +60,14 @@ function Editor({ inicial }: { inicial: Rutina }) {
   }
 
   return (
-    <Pantalla titulo={r.id ? 'Editar rutina' : 'Crear rutina'} volver pie={<Boton className="w-full" onClick={guardar}>Guardar rutina</Boton>}>
+    <Pantalla titulo={r.id ? 'Editar rutina' : 'Crear rutina'} volver pie={<Boton className="min-h-14 w-full text-lg" onClick={guardar}>Guardar rutina</Boton>}>
       <Campo etiqueta="Nombre" placeholder="Pecho y tríceps" value={r.nombre} maxLength={60} error={error} onChange={(e) => { setR({ ...r, nombre: e.target.value }); setError(undefined) }} />
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-semibold">Días</h2>
         <div className="flex justify-between">
           {INICIALES.map((l, i) => {
             const si = r.dias.includes(i)
-            return <button key={i} type="button" aria-label={DIAS[i]} aria-pressed={si} onClick={() => setR({ ...r, dias: si ? r.dias.filter((d) => d !== i) : [...r.dias, i].sort() })} className={`size-11 rounded-full font-bold ${si ? 'bg-violeta text-white' : 'bg-lila'}`}>{l}</button>
+            return <button key={i} type="button" aria-label={DIAS[i]} aria-pressed={si} onClick={() => setR({ ...r, dias: si ? r.dias.filter((d) => d !== i) : [...r.dias, i].sort() })} className={`pulsable h-12 w-11 rounded-2xl font-semibold ${si ? 'bg-acento text-sobre' : 'bg-carta'}`}>{l}</button>
           })}
         </div>
       </section>
@@ -75,23 +76,24 @@ function Editor({ inicial }: { inicial: Rutina }) {
         {r.ejercicios.map((e, i) => {
           const x = ver(e.ejercicioId)
           return (
-            <li key={e.ejercicioId} className="rounded-3xl border border-linea p-4">
+            <li key={e.ejercicioId} className="rounded-[22px] bg-carta p-3.5">
               <div className="mb-2 flex items-center">
-                <strong className="min-w-0 flex-1 text-[17px] leading-snug font-bold">{x.nombre}</strong>
+                <strong className="min-w-0 flex-1 text-[17px] leading-snug font-semibold">{x.nombre}</strong>
                 <BotonIcono etiqueta={`Subir ${x.nombre}`} disabled={i === 0} onClick={() => mover(i, i - 1)}><ArrowUp size={20} aria-hidden /></BotonIcono>
                 <BotonIcono etiqueta={`Bajar ${x.nombre}`} disabled={i === r.ejercicios.length - 1} onClick={() => mover(i, i + 1)}><ArrowDown size={20} aria-hidden /></BotonIcono>
-                <BotonIcono etiqueta={`Quitar ${x.nombre}`} className="-mr-2 text-[#a5122f]" onClick={() => setR({ ...r, ejercicios: r.ejercicios.filter((_, j) => j !== i) })}><Trash2 size={20} aria-hidden /></BotonIcono>
+                <BotonIcono etiqueta={`Quitar ${x.nombre}`} className="-mr-2" onClick={() => setR({ ...r, ejercicios: r.ejercicios.filter((_, j) => j !== i) })}><Trash2 size={20} aria-hidden /></BotonIcono>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <CampoNumero etiqueta="Series" entero minimo={1} maximo={20} valor={e.series} alCambiar={(v) => v && cambiar(i, { series: v })} />
-                <CampoNumero etiqueta={x.tipo === 'tiempo' ? 'Segundos' : 'Repeticiones'} entero minimo={1} maximo={x.tipo === 'tiempo' ? 3600 : 200} valor={e.reps} alCambiar={(v) => v && cambiar(i, { reps: v })} />
-                <CampoNumero etiqueta={x.tipo === 'peso' ? 'Kilos' : 'Kilos de más'} valor={e.peso} alCambiar={(v) => cambiar(i, { peso: v ?? 0 })} />
-                <CampoNumero etiqueta="Descanso, s" entero maximo={900} valor={e.descanso} alCambiar={(v) => cambiar(i, { descanso: v ?? 0 })} />
+              <div className="grid grid-cols-2 gap-2">
+                <Contador compacto etiqueta="series" entero paso={1} minimo={1} maximo={20} valor={e.series} alCambiar={(series) => cambiar(i, { series })} />
+                <Contador compacto etiqueta={x.tipo === 'tiempo' ? 'segundos' : 'repeticiones'} entero paso={x.tipo === 'tiempo' ? 5 : 1} minimo={1} maximo={x.tipo === 'tiempo' ? 3600 : 200} valor={e.reps} alCambiar={(reps) => cambiar(i, { reps })} />
+                <Contador compacto etiqueta={x.tipo === 'peso' ? 'kilos' : 'kilos de más'} paso={2.5} maximo={1000} valor={e.peso} alCambiar={(peso) => cambiar(i, { peso })} />
+                <Contador compacto etiqueta="descanso, s" entero paso={15} maximo={900} valor={e.descanso} alCambiar={(d) => cambiar(i, { descanso: d })} />
               </div>
             </li>
           )
         })}
       </ul>
+      {!r.ejercicios.length && <p className="rounded-[22px] bg-carta p-4.5 text-gris"><strong className="block font-semibold text-tinta">Todavía no hay ejercicios</strong>Añade el primero y ajusta sus series, kilos y descanso.</p>}
       <Boton estilo="borde" onClick={() => setEligiendo(true)}><Plus size={20} aria-hidden />Añadir ejercicio</Boton>
       {r.id && <Boton estilo="peligro" onClick={borrar}>Borrar rutina</Boton>}
       {eligiendo && (

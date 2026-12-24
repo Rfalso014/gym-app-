@@ -43,7 +43,7 @@ export function Mensajes() {
         </Hoja>
       )}
       <div role="status" className="pointer-events-none fixed inset-x-5 bottom-[calc(92px+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md">
-        {aviso && <p className="rounded-2xl bg-tinta px-5 py-3.5 text-center text-[15px] font-semibold text-white">{aviso}</p>}
+        {aviso && <p className="salta rounded-2xl bg-tinta px-5 py-3.5 text-center text-[15px] font-semibold text-fondo">{aviso}</p>}
       </div>
     </>
   )

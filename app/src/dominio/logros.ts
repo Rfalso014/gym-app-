@@ -1,7 +1,7 @@
 import { diasEntrenados, entrenosEnSemana, mejorRacha, mejorSerie, recordsDe, volumen } from './entrenos'
 import { claveDia, semanaDe, sumarDias } from './fechas'
 import { num } from './numeros'
-import type { Ajustes, Ejercicio, Medida, Objetivo, Pasos, Serie, Sesion } from './tipos'
+import { type Ajustes, CAMPOS_MEDIDA, type Ejercicio, type Medida, type Objetivo, type Pasos, type Serie, type Sesion } from './tipos'
 
 /** Todo lo que hace falta para calcular objetivos, insignias y retos. */
 export type Datos = { sesiones: Sesion[]; series: Serie[]; medidas: Medida[]; pasos: Pasos[]; ajustes: Ajustes; tipoDe: (id: string) => Ejercicio['tipo'] }
@@ -16,7 +16,7 @@ function volumenSemana(d: Datos, fecha: Date): number {
 }
 
 /** Valor de hoy de un objetivo. undefined = todavía no hay ningún dato. */
-export function valorActual(o: Pick<Objetivo, 'tipo' | 'ejercicioId'>, d: Datos, hoy: Date): number | undefined {
+export function valorActual(o: Pick<Objetivo, 'tipo' | 'ejercicioId' | 'medida'>, d: Datos, hoy: Date): number | undefined {
   switch (o.tipo) {
     case 'fuerza': {
       const tipo = d.tipoDe(o.ejercicioId!)
@@ -24,13 +24,26 @@ export function valorActual(o: Pick<Objetivo, 'tipo' | 'ejercicioId'>, d: Datos,
       return mejor && (tipo === 'peso' ? mejor.peso : mejor.reps)
     }
     case 'peso': return d.medidas.filter((m) => m.peso !== undefined).sort((a, b) => b.fecha - a.fecha)[0]?.peso
+    case 'medida': return d.medidas.filter((m) => m[o.medida!] !== undefined).sort((a, b) => b.fecha - a.fecha)[0]?.[o.medida!]
     case 'volumen': return volumenSemana(d, hoy)
     case 'frecuencia': return entrenosEnSemana(diasEntrenados(d.sesiones), hoy)
     case 'pasos': return totalPasos(d.pasos.find((p) => p.dia === claveDia(hoy)))
   }
 }
 
-/** Parte recorrida, de 0 a 1. Sirve igual para subir (fuerza) que para bajar (peso corporal). */
+/** Nombre y unidad de una meta, para mostrarla igual en Inicio y en Metas. */
+export function describirObjetivo(o: Pick<Objetivo, 'tipo' | 'ejercicioId' | 'medida'>, ver: (id: string) => Ejercicio): { nombre: string; unidad: string } {
+  switch (o.tipo) {
+    case 'fuerza': { const e = ver(o.ejercicioId!); return { nombre: e.nombre, unidad: { peso: 'kg', cuerpo: 'rep.', tiempo: 's' }[e.tipo] } }
+    case 'peso': return { nombre: 'Peso corporal', unidad: 'kg' }
+    case 'medida': return { nombre: CAMPOS_MEDIDA.find(([c]) => c === o.medida)?.[1] ?? 'Medida', unidad: 'cm' }
+    case 'volumen': return { nombre: 'Kilos en una semana', unidad: 'kg' }
+    case 'frecuencia': return { nombre: 'Días en una semana', unidad: 'días' }
+    case 'pasos': return { nombre: 'Pasos en un día', unidad: 'pasos' }
+  }
+}
+
+/** Parte recorrida, de 0 a 1. Sirve igual para subir (fuerza) que para bajar (peso corporal, cintura). */
 export function avance(o: Objetivo, actual: number | undefined): number {
   if (o.logrado) return 1
   if (actual === undefined) return 0

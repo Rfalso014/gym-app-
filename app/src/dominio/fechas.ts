@@ -14,7 +14,7 @@ export function fechaLarga(fecha: Date): string {
 
 /** «Diciembre de 2026» */
 export function nombreDelMes(anio: number, mes: number): string {
-  return `${mayuscula(new Date(anio, mes, 1).toLocaleDateString('es', { month: 'long' }))} de ${anio}`
+  return mayuscula(new Date(anio, mes, 1).toLocaleDateString('es', { month: 'long' }))
 }
 
 /** Posición del día en la semana empezando en lunes: lunes = 0, domingo = 6. (JavaScript empieza en domingo.) */
@@ -54,6 +54,22 @@ export function deClave(clave: string): Date {
 
 export function sumarDias(fecha: Date, dias: number): Date {
   return new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + dias)
+}
+
+/** Años cumplidos. Sin fecha, o con una imposible, devuelve undefined. */
+export function edad(nacimiento: string | undefined, hoy = new Date()): number | undefined {
+  if (!nacimiento) return undefined
+  const n = deClave(nacimiento)
+  const cumplidos = hoy.getMonth() > n.getMonth() || (hoy.getMonth() === n.getMonth() && hoy.getDate() >= n.getDate())
+  const anios = hoy.getFullYear() - n.getFullYear() - (cumplidos ? 0 : 1)
+  return anios >= 0 && anios <= 120 ? anios : undefined
+}
+
+/** [0, 3] → «Lun y jue» */
+export function textoDias(dias: number[]): string {
+  if (!dias.length) return 'Sin día fijo'
+  if (dias.length === 7) return 'Todos los días'
+  return mayuscula(new Intl.ListFormat('es').format(dias.map((d) => ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'][d]!)))
 }
 
 /** «23 dic» */

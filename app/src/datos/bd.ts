@@ -39,6 +39,11 @@ export async function leerAjustes(): Promise<Ajustes> {
   return { ...AJUSTES_INICIALES, ...(await bd.ajustes.get('ajustes')) }
 }
 
+/** ¿Es la primera vez que se abre la app? Quien ya la usaba no ve la bienvenida. */
+export async function esNuevo(): Promise<boolean> {
+  return !(await leerAjustes()).bienvenida && (await bd.rutinas.count()) === 0 && (await bd.sesiones.count()) === 0
+}
+
 export async function guardarAjustes(cambios: Partial<Ajustes>): Promise<void> {
   // La transacción evita que dos cambios seguidos se pisen entre sí.
   await bd.transaction('rw', bd.ajustes, async () => {

@@ -1,0 +1,87 @@
+import { expect, type Page, test } from '@playwright/test'
+
+type Falso = { ordenes: [string, Record<string, unknown>][]; respuestas: Record<string, unknown>; avisar: (evento: string) => void }
+
+/** Hace creer a la app que está en Android. Apunta cada orden y contesta lo que diga `respuestas`. */
+async function simularTelefono(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as Falso & Record<string, unknown>
+    const oyentes: Record<string, (d: unknown) => void> = {}
+    w.ordenes = []
+    w.respuestas = {
+      'Alarma.estado': { fin: 0, saltado: false }, 'Alarma.pantallaBloqueada': { permitida: false }, 'Widgets.tomarRuta': {}, 'Widgets.poner': { pedido: false },
+      'LocalNotifications.checkPermissions': { display: 'granted' }, 'Telefono.pasosDisponibles': { disponible: true }, 'Telefono.activarPasos': { concedido: true },
+      'Telefono.leerPasos': { pasos: [null, null, null, null, null, null, null, null, 1234] },
+    }
+    w.avisar = (evento: string) => oyentes[evento]?.({})
+    const plugin = (name: string, metodos: string[]) => ({ name, methods: [...metodos.map((m) => ({ name: m, rtype: 'promise' })), { name: 'addListener', rtype: 'callback' }] })
+    w.androidBridge = { postMessage() {} }
+    w.Capacitor = {
+      PluginHeaders: [
+        plugin('Alarma', ['programar', 'cancelar', 'estado', 'pantallaBloqueada', 'permitirPantallaBloqueada']), plugin('Widgets', ['guardar', 'poner', 'tomarRuta']),
+        plugin('Telefono', ['pasosDisponibles', 'activarPasos', 'desactivarPasos', 'leerPasos', 'mantenerEncendida']), plugin('LocalNotifications', ['checkPermissions', 'createChannel', 'deleteChannel', 'cancel', 'schedule']), plugin('App', []),
+      ],
+      nativePromise: async (p: string, m: string, o: Record<string, unknown>) => {
+        w.ordenes.push([`${p}.${m}`, JSON.parse(JSON.stringify(o ?? {}))])
+        const r = w.respuestas[`${p}.${m}`]
+        if (typeof r === 'string') throw new Error(r)
+        return r ?? {}
+      },
+      nativeCallback: (_: string, __: string, o: { eventName: string }, f: (d: unknown) => void) => { oyentes[o.eventName] = f; return '1' },
+    }
+  })
+}
+const ultima = (p: Page, orden: string) => p.evaluate((n) => (window as unknown as Falso).ordenes.filter(([x]) => x === n).at(-1)?.[1], orden)
+const volverALaApp = (p: Page) => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+
+test('la alarma de Android recibe la hora, el sonido y lo que toca, y sus botones llegan a la app', async ({ page }) => {
+  await simularTelefono(page)
+  await page.goto('/ajustes')
+  await page.getByRole('radio', { name: 'Gong' }).click()
+  await expect(page.getByText(/Android no deja que la alarma se vea/)).toBeVisible()
+  await page.goto('/rutinas')
+  await page.getByRole('button', { name: 'Entrenar sin rutina' }).click()
+  await page.getByRole('main').getByRole('button', { name: 'Añadir ejercicio' }).click()
+  await page.getByRole('dialog').getByRole('listitem').first().getByRole('button').click()
+  const antes = Date.now()
+  await page.getByRole('button', { name: 'Serie 1 hecha' }).click()
+  await expect.poll(() => ultima(page, 'Alarma.programar')).toMatchObject({ despues: 'Aperturas en polea, serie 2', sonido: 'Gong', suena: true, vibra: true })
+  const { fin } = (await ultima(page, 'Alarma.programar')) as { fin: number }
+  expect(fin - antes).toBeGreaterThan(89_000)
+
+  // «+15 s» tres veces, pulsado fuera de la app
+  await page.evaluate((f) => { (window as unknown as Falso).respuestas['Alarma.estado'] = { fin: f + 45_000, saltado: false } }, fin)
+  await volverALaApp(page)
+  await expect(page.getByRole('timer')).toHaveText(/^2:[01]\d$/)
+  // «Saltar», pulsado con la app abierta detrás de los avisos
+  await page.evaluate(() => { (window as unknown as Falso).respuestas['Alarma.estado'] = { fin: 0, saltado: true }; (window as unknown as Falso).avisar('cambio') })
+  await expect(page.getByText('¡A por otra!')).toBeVisible()
+})
+
+test('los pasos se leen al activarlos, suben al caminar y avisan si Android los para', async ({ page }) => {
+  await simularTelefono(page)
+  await page.goto('/pasos')
+  await page.getByRole('button', { name: 'Activar contador' }).click()
+  await expect(page.getByText('1.234', { exact: true }).first()).toBeVisible()
+  await expect.poll(async () => JSON.parse(((await ultima(page, 'Widgets.guardar')) as { resumen: string }).resumen).pasos.total).toBe(1234)
+  await page.evaluate(() => { const w = window as unknown as Falso; w.respuestas['Telefono.leerPasos'] = { pasos: [null, null, null, null, null, null, null, null, 1300] }; w.avisar('pasos') })
+  await expect(page.getByText('1.300', { exact: true }).first()).toBeVisible({ timeout: 8000 })
+
+  await page.addInitScript(() => { (window as unknown as Falso).respuestas['Telefono.leerPasos'] = 'Falta el permiso «Actividad física».' })
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('El contador se ha parado')
+  await expect(page.getByText('1.300', { exact: true }).first()).toBeVisible() // no se pierde lo contado
+})
+
+test('un widget abre su pantalla, y solo si es una de la app', async ({ page }) => {
+  await simularTelefono(page)
+  await page.addInitScript(() => { (window as unknown as Falso).respuestas['Widgets.tomarRuta'] = { ruta: '/pasos' } })
+  await page.goto('/ajustes')
+  await expect(page).toHaveURL('/pasos')
+  await page.addInitScript(() => { (window as unknown as Falso).respuestas['Widgets.tomarRuta'] = { ruta: '//otra.web' } })
+  await page.goto('/ajustes')
+  await page.getByRole('button', { name: /^Rutina de hoy/ }).click()
+  await expect(page.getByText(/toca Widgets y busca/)).toBeVisible()
+  await expect(page).toHaveURL('/ajustes')
+  await page.screenshot({ path: 'test-results/pantallas/ajustes-android.png', animations: 'disabled' })
+})

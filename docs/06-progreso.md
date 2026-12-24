@@ -24,7 +24,7 @@ Ninguna nueva.
 ## Cómo probarlo
 1. Anota tu peso con dos fechas distintas y mira la línea.
 2. Toca una columna: arriba sale su valor exacto.
-3. Añade dos fotos y pulsa «Comparar».
+3. Añade dos fotos, pulsa «Comparar» y desliza: una foto descubre la otra.
 
 Pruebas automáticas: `tests/grafica.test.ts`.
 

@@ -1,7 +1,8 @@
-import '@fontsource-variable/onest'
+import '@fontsource-variable/outfit'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import './estado/tema'
 import './tema/tema.css'
 
 const raiz = document.getElementById('raiz')

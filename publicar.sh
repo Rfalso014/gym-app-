@@ -34,7 +34,7 @@ APK=app/android/app/build/outputs/apk/release/app-release.apk
 
 # 3. Con otra firma, Android rechazaría la actualización: mejor descubrirlo aquí que en el teléfono.
 FIRMA=b01cd0308f568be4f7e7f35c32aef38c6b7c8a61a2364ba4b99c5d9dbab98c13
-"$H/sdk/build-tools/37.0.0/apksigner.bat" verify --print-certs "$APK" 2>/dev/null | grep -q "SHA-256 digest: $FIRMA" || { echo "ERROR: la firma no es la de siempre. No se publica."; exit 1; }
+"$(ls -d "$H"/sdk/build-tools/*/apksigner.bat | tail -1)" verify --print-certs "$APK" 2>/dev/null | grep -q "SHA-256 digest: $FIRMA" || { echo "ERROR: la firma no es la de siempre. No se publica."; exit 1; }
 
 # 4. El APK y version.json van juntos: nunca se anuncia una versión que no está.
 cp "$APK" MiGimnasio.apk

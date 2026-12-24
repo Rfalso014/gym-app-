@@ -1,36 +1,36 @@
-import { CalendarDays, ChartNoAxesCombined, Dumbbell, House, UserRound } from 'lucide-react'
-import { NavLink, useLocation } from 'react-router'
+import { ChartNoAxesColumn, Dumbbell, House, Target, UserRound } from 'lucide-react'
+import { Link, useLocation } from 'react-router'
 
-export const SECCIONES = [
-  { ruta: '/', texto: 'Inicio', Icono: House },
-  { ruta: '/rutinas', texto: 'Rutinas', Icono: Dumbbell },
-  { ruta: '/progreso', texto: 'Progreso', Icono: ChartNoAxesCombined },
-  { ruta: '/calendario', texto: 'Calendario', Icono: CalendarDays },
-  { ruta: '/perfil', texto: 'Perfil', Icono: UserRound },
+const SECCIONES = [
+  { rutas: ['/'], texto: 'Inicio', Icono: House },
+  { rutas: ['/rutinas', '/ejercicios'], texto: 'Rutinas', Icono: Dumbbell }, // dos pestañas de la misma sección
+  { rutas: ['/progreso'], texto: 'Progreso', Icono: ChartNoAxesColumn },
+  { rutas: ['/objetivos'], texto: 'Metas', Icono: Target },
+  { rutas: ['/perfil'], texto: 'Perfil', Icono: UserRound },
 ]
+export const tieneBarra = (ruta: string) => SECCIONES.some((s) => s.rutas.includes(ruta))
 
 export function BarraInferior() {
   const { pathname } = useLocation()
   return (
-    <nav
-      aria-label="Principal"
-      className="flex shrink-0 border-t border-linea bg-white px-1.5 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))]"
-    >
-      {SECCIONES.map(({ ruta, texto, Icono }) => (
-        <NavLink
-          key={ruta}
-          to={ruta}
-          end={ruta === '/'} // sin esto, Inicio se marcaría en todas las pantallas
-          // Entre pestañas se reemplaza la anterior: así Atrás vuelve a Inicio y no recorre todas.
-          replace={pathname !== '/'}
-          className={({ isActive }) =>
-            `flex h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-xs ${isActive ? 'font-bold text-violeta' : 'font-medium text-gris'}`
-          }
-        >
-          <Icono size={24} aria-hidden />
-          {texto}
-        </NavLink>
-      ))}
+    <nav aria-label="Principal" className="flex shrink-0 border-t border-pista bg-fondo px-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]">
+      {SECCIONES.map(({ rutas, texto, Icono }) => {
+        const si = rutas.includes(pathname)
+        return (
+          <Link
+            key={texto}
+            to={rutas[0]!}
+            aria-current={si ? 'page' : undefined}
+            // Entre pestañas se reemplaza la anterior: así Atrás vuelve a Inicio y no recorre todas.
+            replace={pathname !== '/'}
+            className={`relative flex h-15 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[13px] transition-colors ${si ? 'font-semibold text-acento' : 'font-medium text-gris'}`}
+          >
+            <span aria-hidden className={`absolute -top-px h-[3px] w-9 rounded-full bg-acento transition-opacity duration-200 ${si ? '' : 'opacity-0'}`} />
+            <Icono size={23} aria-hidden />
+            {texto}
+          </Link>
+        )
+      })}
     </nav>
   )
 }

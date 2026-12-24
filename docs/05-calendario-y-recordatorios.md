@@ -12,7 +12,7 @@ El calendario marca los días entrenados y los previstos. Puedes abrir, corregir
 
 Un círculo lleno es «entrenado»; un borde es «previsto», según los días de tus rutinas. Solo se leen los entrenamientos del mes visible, así seguirá rápido con años de historial.
 
-Los recordatorios se activan en Perfil. Se vuelven a programar al cambiar una rutina o la hora.
+El calendario se abre desde Progreso o desde Perfil → Historial. Los recordatorios se activan en Ajustes. Se vuelven a programar al cambiar una rutina o la hora.
 
 ## Dependencias
 `@capacitor/local-notifications`.

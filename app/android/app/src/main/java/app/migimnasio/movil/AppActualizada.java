@@ -23,7 +23,7 @@ public class AppActualizada extends BroadcastReceiver {
         // Si no diste permiso para los avisos, Android ignora esta orden sin dar error.
         gestor.notify(ID, new NotificationCompat.Builder(c, CANAL)
             .setSmallIcon(R.drawable.ic_aviso)
-            .setColor(0xFF4B22D6)
+            .setColor(0xFF23553F)
             .setContentTitle("Mi gimnasio se actualizó")
             .setContentText("Tus datos siguen ahí. Toca para abrirla.")
             .setContentIntent(PendingIntent.getActivity(c, 0, abrir, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))

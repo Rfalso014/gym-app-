@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los mismos colores que src/tema/tema.css, para los widgets y la alarma -->
+<resources>
+    <color name="fondo">#FFFFFF</color>
+    <color name="tinta">#17251C</color>
+    <color name="acento">#23553F</color>
+    <color name="sobre">#FFFFFF</color>
+    <color name="verde">#D3E3CD</color>
+    <color name="azul">#CFE1E6</color>
+    <color name="melocoton">#F2DCC4</color>
+    <color name="musculo">#BF4B27</color>
+</resources>

@@ -1,3 +1,4 @@
+import { App as Telefono } from '@capacitor/app'
 import { claveDia, sumarDias } from '../dominio/fechas'
 import { enAndroid, telefono } from '../nativo/telefono'
 import { bd, guardarAjustes, leerAjustes } from './bd'
@@ -32,6 +33,17 @@ export async function guardarManual(dia: string, manual: number | undefined): Pr
     await bd.pasos.put({ dia, sensor: antes?.sensor, manual })
   })
   await revisarObjetivos()
+}
+
+/** Lee los pasos al abrir la app, al volver a ella y mientras caminas con ella abierta. */
+export function seguirPasos(): () => void {
+  if (!enAndroid) return () => undefined
+  const leer = () => void sincronizarPasos().catch(console.warn)
+  let espera: ReturnType<typeof setTimeout> | undefined
+  // El sensor avisa a cada paso: basta con leer una vez cada 5 segundos
+  const oyentes = [Telefono.addListener('resume', leer), telefono.addListener('pasos', () => { espera ??= setTimeout(() => { espera = undefined; leer() }, 5000) })]
+  leer()
+  return () => { clearTimeout(espera); for (const o of oyentes) void o.then((x) => x.remove(), console.warn) }
 }
 
 /** Activa el contador. Lanza un error con el motivo si no se puede. */

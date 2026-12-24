@@ -60,6 +60,17 @@ export async function añadirEjercicio(sesionId: string, ejercicioId: string): P
   })
 }
 
+/** Suma un ejercicio al final de una rutina. Devuelve false si ya estaba. */
+export async function añadirARutina(rutinaId: string, e: Ejercicio): Promise<boolean> {
+  const { descanso } = await leerAjustes()
+  return bd.transaction('rw', bd.rutinas, async () => {
+    const r = await bd.rutinas.get(rutinaId)
+    if (!r || r.ejercicios.some((x) => x.ejercicioId === e.id)) return false
+    await bd.rutinas.update(rutinaId, { ejercicios: [...r.ejercicios, { ejercicioId: e.id, series: 3, reps: e.tipo === 'tiempo' ? 30 : 10, peso: 0, descanso }] })
+    return true
+  })
+}
+
 export function quitarEjercicio(sesionId: string, ejercicioId: string): Promise<void> {
   return bd.transaction('rw', bd.sesiones, bd.series, async () => {
     const s = await bd.sesiones.get(sesionId)

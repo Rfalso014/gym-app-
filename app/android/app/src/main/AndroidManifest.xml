@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- allowBackup=false: tus datos y fotos no se suben solos a Google. La copia la haces tú desde Perfil. -->
+    <!-- allowBackup=false: tus datos y fotos no se suben solos a Google. La copia la haces tú desde Ajustes. -->
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -32,6 +32,33 @@
             </intent-filter>
         </receiver>
 
+        <!-- Fin del descanso: la orden que suena y la pantalla que se ve sobre el bloqueo -->
+        <receiver android:name=".AlarmaReceptor" android:exported="false" />
+        <activity android:name=".AlarmaActivity" android:exported="false" android:theme="@style/Alarma"
+            android:launchMode="singleInstance" android:taskAffinity="" android:excludeFromRecents="true" />
+
+        <!-- Vuelve a contar pasos al encender el teléfono o al actualizar la app -->
+        <receiver android:name=".PasosReceptor" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Widgets -->
+        <receiver android:name=".Widgets$DeHoy" android:exported="false" android:label="Rutina de hoy">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_hoy" />
+        </receiver>
+        <receiver android:name=".Widgets$DePasos" android:exported="false" android:label="Pasos">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pasos" />
+        </receiver>
+        <receiver android:name=".Widgets$DeMeta" android:exported="false" android:label="Meta">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_meta" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -54,4 +81,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Avisar en el segundo exacto. Es el permiso para apps con temporizador; no hay que concederlo a mano. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Encender la pantalla y mostrarse sobre el bloqueo al acabar el descanso -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Hay teléfonos sin sensor de pasos: que también se pueda instalar -->
+    <uses-feature android:name="android.hardware.sensor.stepcounter" android:required="false" />
 </manifest>
