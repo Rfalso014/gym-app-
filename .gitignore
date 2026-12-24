@@ -5,6 +5,7 @@ version.json.nueva
 # Solo se sube el APK que descargan los teléfonos
 *.apk
 !/MiGimnasio.apk
+!/Gimnasio-prueba.apk
 # La firma vive fuera del proyecto; esto evita subirla por error
 *.jks
 *.keystore
