@@ -27,6 +27,7 @@
   --cuerpo: #fafcf8;      /* resto del cuerpo */
   --monte: var(--acento); /* montañas */
   --nieve: #ffffff;
+  --cielo: oklch(0.88 0.06 230); /* el cielo de Inicio: azul de día y de noche, sea cual sea tu color */
   --fuego: #ffd9b0;       /* semanas del calendario con la meta cumplida */
   --peligro: #a5122f;
   --peligro-suave: #fbe7e9;
@@ -48,7 +49,8 @@
   --ayuda: #b5664a;
   --cuerpo: oklch(0.46 0.022 var(--tono));
   --monte: oklch(0.48 0.08 var(--tono));
-  --nieve: var(--fondo);
+  --nieve: #dfe6f5;
+  --cielo: oklch(0.26 0.055 268);
   --fuego: #57301a;
   --peligro: #ffa3ae;
   --peligro-suave: #41202a;
@@ -100,6 +102,7 @@
   --color-arena: var(--arena);
   --color-musculo: var(--musculo);
   --color-ayuda: var(--ayuda);
+  --color-cielo: var(--cielo);
   --color-fuego: var(--fuego);
   --color-peligro: var(--peligro);
   --color-peligro-suave: var(--peligro-suave);
@@ -155,6 +158,13 @@
 @keyframes saludar { 0% { transform: scale(0.92); } 40% { transform: rotate(-5deg) scale(1.04); } 70% { transform: rotate(3deg); } }
 @keyframes saltar { 0% { transform: scale(0.75); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } }
 @keyframes trazar { from { stroke-dashoffset: 520; } }
+
+/* El cielo de Inicio */
+:root[data-tema='oscuro'] .solo-claro, :root:not([data-tema='oscuro']) .solo-oscuro { display: none; }
+.nube { animation: flotar 18s ease-in-out infinite alternate; }
+.estrella { animation: titilar 4s ease-in-out infinite alternate; }
+@keyframes flotar { from { transform: translateX(-7px); } to { transform: translateX(9px); } }
+@keyframes titilar { from { opacity: 0.95; } to { opacity: 0.3; } }
 
 /* Quien pide menos movimiento en su teléfono no ve ninguna animación */
 @media (prefers-reduced-motion: reduce) {

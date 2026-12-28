@@ -4,8 +4,11 @@ import { expect, type Page, test } from '@playwright/test'
 const GIF = 'data:image/gif;base64,' + Buffer.from(
   '474946383961010001008000 00ff0000 0000ff 21ff0b4e45545343415045322e300301000000 21f904000a000000 2c00000000010001000002024401 00 21f904000a000000 2c000000000100010000 02024c0100 3b'.replaceAll(' ', ''), 'hex').toString('base64')
 
+// El mismo, pero cada cuadro dura 1 segundo: así son las posturas de ExerciseDB
+const GIF_LENTO = Buffer.from(Buffer.from(GIF.split(',')[1]!, 'base64').toString('hex').replaceAll('21f904000a00', '21f904006400'), 'hex')
+
 /** Hace creer a la app que está en Android y responde en lugar de AnimacionesPlugin.java. */
-async function simularTelefono(page: Page, fallos = 0) {
+async function simularTelefono(page: Page, fallos = 0, gif = GIF) {
   await page.addInitScript(([gif, fallos]) => {
     const w = window as unknown as { pedidas: string[]; androidBridge: unknown; Capacitor: unknown }
     let quedan = fallos
@@ -20,7 +23,7 @@ async function simularTelefono(page: Page, fallos = 0) {
         return { archivo: gif }
       },
     }
-  }, [GIF, fallos] as const)
+  }, [gif, fallos] as const)
 }
 const pedidas = (p: Page) => p.evaluate(() => (window as unknown as { pedidas: string[] }).pedidas)
 
@@ -62,6 +65,19 @@ test('la ficha muestra la animación, se puede pausar y cita la fuente', async (
   await expect(page.getByText('Muestra una variante parecida')).toBeVisible()
   await expect(page.getByText('Apoya los antebrazos con los codos bajo los hombros.')).toBeVisible()
   await expect(page.getByText('En inglés')).toHaveCount(0)
+})
+
+test('las posturas se alternan sin mezclarse y dice cuál se ve', async ({ page }) => {
+  // Como en el teléfono: el archivo llega desde la propia app
+  await page.route('**/guardado.gif', (r) => r.fulfill({ contentType: 'image/gif', body: GIF_LENTO }))
+  await simularTelefono(page, 0, '/guardado.gif')
+  await page.goto('/ejercicios/sentadilla')
+  const animacion = page.getByRole('img', { name: 'Animación de Sentadilla' })
+  await expect(animacion.locator('canvas')).toHaveCount(2)
+  const colores = await animacion.locator('canvas').evaluateAll((l) => l.map((c) => [...(c as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 1, 1).data].slice(0, 3)))
+  expect(colores).toEqual([[255, 0, 0], [0, 0, 255]])
+  await expect(page.getByText('Posición 2')).toBeVisible()
+  await expect(page.getByText('Posición 1')).toBeVisible()
 })
 
 test('sin internet lo explica y deja reintentar', async ({ page }) => {

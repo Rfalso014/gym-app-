@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { animacionDe, esVariante } from '../dominio/catalogo'
 import type { Ejercicio } from '../dominio/tipos'
 import { useAnimacion } from '../nativo/animaciones'
+import { Posturas } from './Posturas'
 import { Boton, BotonIcono } from './ui'
 
 /** Solo el primer dibujo de la animación. Una lista con todo moviéndose marea y gasta batería. */
@@ -32,7 +33,7 @@ export function PanelAnimacion({ ejercicio }: { ejercicio: Ejercicio }) {
     <section className="flex flex-col items-center gap-3 rounded-[22px] border border-pista p-4">
       {url ? (
         <div className="relative w-full rounded-2xl bg-white">{/* siempre blanco: es el fondo de los dibujos de ExerciseDB */}
-          {quieta ? <PrimerCuadro url={url} className="mx-auto size-64" /> : <img src={url} alt={`Animación de ${ejercicio.nombre}`} className="mx-auto size-64 object-contain" />}
+          {quieta ? <PrimerCuadro url={url} className="mx-auto size-64" /> : <Posturas rotulo url={url} nombre={`Animación de ${ejercicio.nombre}`} className="mx-auto size-64" />}
           <BotonIcono etiqueta={quieta ? 'Reproducir animación' : 'Pausar animación'} className="absolute right-0 bottom-0 bg-carta text-acento" onClick={() => setQuieta(!quieta)}>{quieta ? <Play size={20} aria-hidden /> : <Pause size={20} aria-hidden />}</BotonIcono>
         </div>
       ) : fallo ? (

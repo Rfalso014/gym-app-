@@ -62,8 +62,8 @@ export function Inicio() {
 
   return (
     <main className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-      <header className="relative h-[calc(290px+env(safe-area-inset-top))] bg-melocoton">
-        <Montes sol className="absolute inset-0 size-full" />
+      <header className="relative h-[calc(290px+env(safe-area-inset-top))] bg-cielo">
+        <Montes cielo="cielo" className="absolute inset-0 size-full" />
         <div className="relative flex items-center gap-3 px-5 pt-[calc(18px+env(safe-area-inset-top))]">
           <div className="min-w-0 flex-1"><h1 className="truncate text-[30px] leading-tight font-semibold">{d.ajustes.nombre ? `Hola, ${d.ajustes.nombre}` : 'A entrenar'}</h1><p>{fechaLarga(hoy)}</p></div>
           <Link to="/perfil" aria-label="Tu perfil" className="pulsable"><Avatar className="size-13 bg-verde" /></Link>

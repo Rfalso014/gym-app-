@@ -8,6 +8,7 @@ import { num } from '../dominio/numeros'
 import { type Ejercicio, EQUIPOS, GRUPOS } from '../dominio/tipos'
 import { useAnimacion } from '../nativo/animaciones'
 import { PrimerCuadro } from './Animacion'
+import { Posturas } from './Posturas'
 import { MiniaturaMuscular } from './MapaMuscular'
 import { Fichas } from './ui'
 import { useVisible } from './useVisible'
@@ -23,7 +24,7 @@ export function ImagenEjercicio({ ejercicio, mueve, soloReal, className = '' }: 
   return (
     <span ref={caja} className={`block shrink-0 overflow-hidden rounded-[14px] bg-verde ${className}`}>
       {url ? <img src={url} alt="" className="size-full object-cover" />
-        : animacion ? <span className="block size-full bg-white">{mueve ? <img src={animacion} alt="" className="size-full object-contain" /> : <PrimerCuadro url={animacion} className="size-full" />}</span>
+        : animacion ? <span className="block size-full bg-white">{mueve ? <Posturas url={animacion} className="size-full" /> : <PrimerCuadro url={animacion} className="size-full" />}</span>
           : <MiniaturaMuscular principal={ejercicio.grupo} secundarios={ejercicio.secundarios} />}
     </span>
   )

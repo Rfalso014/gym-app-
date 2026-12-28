@@ -10,6 +10,15 @@ La biblioteca tiene 1.285 ejercicios con animación. Los datos y las animaciones
 
 En las listas se ve el primer cuadro, quieto. En la ficha y al entrenar, se mueve.
 
+## Por qué no se muestra el GIF tal cual
+Los GIF gratis tienen dos dibujos (a veces más) y, entre ellos, cuadros donde uno se borra mientras aparece el otro. Se veían dos barras a la vez, como fantasmas.
+
+1. `nativo/posturas.ts` abre el GIF y se queda solo con los dibujos quietos: los que duran 0,4 segundos o más.
+2. `componentes/Posturas.tsx` pasa de uno a otro con un cambio muy corto.
+3. Si el teléfono no sabe abrirlo así, se muestra el GIF de siempre.
+
+El archivo guardado no se modifica. **Se probó** a inventar el movimiento intermedio, pero en 47 ejercicios solo quedó bien en unos 5: en los demás se deformaban los brazos. El movimiento real solo está en los vídeos de pago de AscendAPI.
+
 ## Archivos
 | Archivo | Qué hace |
 |---|---|
@@ -19,6 +28,8 @@ En las listas se ve el primer cuadro, quieto. En la ficha y al entrenar, se muev
 | `AnimacionesPlugin.java` | Puente entre Java y las pantallas. Tres descargas a la vez como mucho |
 | `nativo/animaciones.ts` | Pide la animación y recuerda lo ya pedido |
 | `componentes/Animacion.tsx` | La dibuja, con pausa y crédito |
+| `nativo/posturas.ts` | Saca del GIF los dibujos limpios |
+| `componentes/Posturas.tsx` | Los alterna y dice cuál se ve |
 | `componentes/useVisible.ts` | Avisa cuando algo entra en la pantalla |
 
 ## Condiciones de uso
