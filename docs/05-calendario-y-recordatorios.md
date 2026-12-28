@@ -12,7 +12,7 @@ El calendario marca los días entrenados y los previstos. Puedes abrir, corregir
 
 Un círculo lleno es «entrenado»; un borde es «previsto», según los días de tus rutinas. Solo se leen los entrenamientos del mes visible, así seguirá rápido con años de historial.
 
-El calendario se abre desde Progreso o desde Perfil → Historial. Los recordatorios se activan en Ajustes. Se vuelven a programar al cambiar una rutina o la hora.
+El calendario se abre desde Inicio (tu racha) o desde Progreso, arriba a la derecha. Los recordatorios se activan en Perfil → Recordatorios. Se vuelven a programar al cambiar una rutina o la hora.
 
 ## Dependencias
 `@capacitor/local-notifications`.
@@ -34,7 +34,7 @@ Mover un entrenamiento a otro día. Un color por rutina.
 
 ## Fuego y racha
 - Cada día entrenado se marca con una llama (`Llama.tsx`), también en «Tu semana» de Inicio. La llama siempre es naranja, elijas el color que elijas.
-- **La racha cuenta semanas, no días**: descansar es parte de entrenar y no debe romperla. Sube cuando cumples tus días por semana (Ajustes → Días por semana).
+- **La racha cuenta semanas, no días**: descansar es parte de entrenar y no debe romperla. Sube cuando cumples tus días por semana (Perfil → Entrenamiento).
 - La semana en curso suma cuando cumples la meta, pero no rompe la racha si aún no la cumpliste.
 - Las semanas cumplidas llevan un fondo naranja en el calendario.
 - **Ojo**: si cambias tu meta, la racha se recalcula con la meta nueva.

@@ -1,7 +1,7 @@
 // Todo lo que cambia datos durante un entrenamiento. Las pantallas llaman a estas funciones;
 // ninguna pantalla escribe series por su cuenta.
 import { CATALOGO } from '../dominio/catalogo'
-import { porSesion, recordsDe } from '../dominio/entrenos'
+import { porSesion } from '../dominio/entrenos'
 import { avance, type Datos, valorActual } from '../dominio/logros'
 import type { Ejercicio, EjercicioDeRutina, Rutina, Serie, Sesion } from '../dominio/tipos'
 import { bd, leerAjustes, nuevoId } from './bd'
@@ -146,9 +146,9 @@ export async function terminar(id: string): Promise<boolean> {
 }
 
 export async function leerDatos(): Promise<Datos> {
-  const [sesiones, series, medidas, pasos, ajustes, propios] = await Promise.all([bd.sesiones.toArray(), bd.series.toArray(), bd.medidas.toArray(), bd.pasos.toArray(), leerAjustes(), bd.ejercicios.toArray()])
+  const [sesiones, series, medidas, pasos, ajustes, propios, maximos] = await Promise.all([bd.sesiones.toArray(), bd.series.toArray(), bd.medidas.toArray(), bd.pasos.toArray(), leerAjustes(), bd.ejercicios.toArray(), bd.maximos.toArray()])
   const tipos = new Map<string, Ejercicio['tipo']>([...CATALOGO, ...propios].map((e) => [e.id, e.tipo]))
-  return { sesiones, series, medidas, pasos, ajustes, tipoDe: (id) => tipos.get(id) ?? 'peso' }
+  return { sesiones, series, medidas, pasos, ajustes, maximos, tipoDe: (id) => tipos.get(id) ?? 'peso' }
 }
 
 /** Marca con fecha los objetivos alcanzados. Se llama después de guardar algo que pueda cumplirlos. */
@@ -157,10 +157,4 @@ export async function revisarObjetivos(): Promise<void> {
   if (!pendientes.length) return
   const datos = await leerDatos()
   for (const o of pendientes) if (avance(o, valorActual(o, datos, new Date())) >= 1) await bd.objetivos.update(o.id, { logrado: Date.now() })
-}
-
-export async function recordsDeSesion(id: string): Promise<Serie[]> {
-  const datos = await leerDatos()
-  const s = datos.sesiones.find((x) => x.id === id)
-  return s ? recordsDe(s, datos.series, datos.tipoDe) : []
 }

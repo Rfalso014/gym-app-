@@ -36,7 +36,7 @@ const volverALaApp = (p: Page) => p.evaluate(() => document.dispatchEvent(new Ev
 
 test('la alarma de Android recibe la hora, el sonido y lo que toca, y sus botones llegan a la app', async ({ page }) => {
   await simularTelefono(page)
-  await page.goto('/ajustes')
+  await page.goto('/ajustes?ver=alarma')
   await page.getByRole('radio', { name: 'Gong' }).click()
   await expect(page.getByText(/Android no deja que la alarma se vea/)).toBeVisible()
   await page.goto('/rutinas')
@@ -76,12 +76,12 @@ test('los pasos se leen al activarlos, suben al caminar y avisan si Android los 
 test('un widget abre su pantalla, y solo si es una de la app', async ({ page }) => {
   await simularTelefono(page)
   await page.addInitScript(() => { (window as unknown as Falso).respuestas['Widgets.tomarRuta'] = { ruta: '/pasos' } })
-  await page.goto('/ajustes')
+  await page.goto('/ajustes?ver=widgets')
   await expect(page).toHaveURL('/pasos')
   await page.addInitScript(() => { (window as unknown as Falso).respuestas['Widgets.tomarRuta'] = { ruta: '//otra.web' } })
-  await page.goto('/ajustes')
+  await page.goto('/ajustes?ver=widgets')
   await page.getByRole('button', { name: /^Rutina de hoy/ }).click()
   await expect(page.getByText(/toca Widgets y busca/)).toBeVisible()
-  await expect(page).toHaveURL('/ajustes')
+  await expect(page).toHaveURL('/ajustes?ver=widgets')
   await page.screenshot({ path: 'test-results/pantallas/ajustes-android.png', animations: 'disabled' })
 })

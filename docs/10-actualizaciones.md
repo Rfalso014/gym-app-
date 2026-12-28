@@ -38,7 +38,7 @@ El número debe subir siempre. GitHub puede tardar unos 5 minutos en entregar el
 ## Cómo probarlo
 1. Instala la versión actual a mano, por última vez.
 2. Publica otra con un número mayor.
-3. Pasados 5 minutos: Perfil → «Buscar actualizaciones».
+3. Pasados 5 minutos: Perfil → Versión → «Buscar actualizaciones».
 
 Pruebas automáticas: `e2e/actualizacion.spec.ts` y `ActualizadorTest.java`.
 

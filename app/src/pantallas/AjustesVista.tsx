@@ -1,5 +1,6 @@
 import { CalendarDays, Footprints, Moon, Smartphone, Sun, Target } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Navigate, useSearchParams } from 'react-router'
 import { TarjetaVersion } from '../componentes/Actualizacion'
 import { ElegirDias, ElegirSonido } from '../componentes/Elegir'
 import { ElegirColor } from '../componentes/ElegirColor'
@@ -22,39 +23,52 @@ const guardar = (c: Partial<Ajustes>) => void guardarAjustes(c).catch(avisarErro
 const ASPECTOS = [['claro', 'Claro', Sun], ['oscuro', 'Oscuro', Moon], ['sistema', 'Automático', Smartphone]] as const
 const TARJETA = 'rounded-[22px] bg-carta px-4 py-1'
 
-/** Se llama AjustesVista porque «Ajustes» ya es el nombre del dato guardado. */
+export const PARTES_AJUSTES = {
+  aspecto: 'Aspecto y color', alarma: 'Alarma del descanso', entreno: 'Entrenamiento', avisos: 'Recordatorios', widgets: 'Widgets', copia: 'Copia de seguridad', version: 'Versión',
+} as const
+export type ParteAjustes = keyof typeof PARTES_AJUSTES
+
+/** Se llama AjustesVista porque «Ajustes» ya es el nombre del dato guardado. Enseña una parte: /ajustes?ver=alarma. El índice está en Perfil. */
 export function AjustesVista() {
   const a = useAjustes()
+  const [parametros] = useSearchParams()
+  const parte = parametros.get('ver') as ParteAjustes
+  if (!(parte in PARTES_AJUSTES)) return <Navigate to="/perfil" replace />
   return (
-    <Pantalla titulo="Ajustes" volver>
-      <section className="flex flex-col gap-3">
-        <Titulo>Aspecto</Titulo>
-        <div role="group" aria-label="Aspecto" className="flex gap-2.5">
-          {ASPECTOS.map(([valor, texto, Icono]) => <button key={valor} type="button" aria-pressed={a.tema === valor} onClick={() => guardar({ tema: valor })} className={`pulsable flex h-18 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-[18px] text-[15px] font-semibold ${a.tema === valor ? 'bg-acento text-sobre' : 'bg-carta'}`}><Icono size={22} aria-hidden />{texto}</button>)}
-        </div>
-        <p className="text-sm text-gris">«Automático» usa el mismo aspecto que tu teléfono.</p>
-      </section>
-      <ElegirColor ajustes={a} />
-      <section className="flex flex-col gap-3">
-        <Titulo>Alarma del descanso</Titulo>
-        <ElegirSonido elegido={a.sonidoAlarma} />
-        <div className={TARJETA}>
-          <Interruptor titulo="Sonido" activo={a.sonido} alCambiar={(v) => guardar({ sonido: v })} />
-          <Interruptor titulo="Vibración" activo={a.vibracion} alCambiar={(v) => guardar({ vibracion: v })} />
-        </div>
-        <PantallaBloqueada />
-      </section>
-      <section className="flex flex-col gap-4">
-        <Titulo>Entrenamiento</Titulo>
-        <div className="flex flex-col gap-2"><h3 className="text-[15px] font-semibold">Días por semana</h3><ElegirDias elegido={a.metaSemanal} alElegir={(n) => guardar({ metaSemanal: n })} /></div>
-        <div className="flex flex-col gap-2"><h3 className="text-[15px] font-semibold">Peso de tu barra</h3><Fichas etiqueta="Peso de tu barra" opciones={[20, 15, 10, 7.5].map((v) => ({ valor: v, texto: `${num(v)} kg` }))} elegidas={[a.barra]} alElegir={(barra) => guardar({ barra })} /></div>
-        <CampoNumero etiqueta="Descanso para ejercicios nuevos, segundos" entero minimo={10} maximo={900} valor={a.descanso} alCambiar={(v) => v && guardar({ descanso: v })} />
-        <div className={TARJETA}><Interruptor titulo="Pantalla encendida al entrenar" activo={a.pantallaEncendida} alCambiar={(v) => guardar({ pantallaEncendida: v })} /></div>
-      </section>
-      <Avisos a={a} />
-      {enAndroid && <Widgets />}
-      <Copia ultima={a.ultimaCopia} />
-      <TarjetaVersion />
+    <Pantalla titulo={PARTES_AJUSTES[parte]} volver>
+      {parte === 'aspecto' && (
+        <>
+          <section className="flex flex-col gap-3">
+            <div role="group" aria-label="Aspecto" className="flex gap-2.5">
+              {ASPECTOS.map(([valor, texto, Icono]) => <button key={valor} type="button" aria-pressed={a.tema === valor} onClick={() => guardar({ tema: valor })} className={`pulsable flex h-18 min-w-0 flex-1 flex-col items-center justify-center gap-1.5 rounded-[18px] text-[15px] font-semibold ${a.tema === valor ? 'bg-acento text-sobre' : 'bg-carta'}`}><Icono size={22} aria-hidden />{texto}</button>)}
+            </div>
+            <p className="text-sm text-gris">«Automático» usa el mismo aspecto que tu teléfono.</p>
+          </section>
+          <ElegirColor ajustes={a} />
+        </>
+      )}
+      {parte === 'alarma' && (
+        <>
+          <ElegirSonido elegido={a.sonidoAlarma} />
+          <div className={TARJETA}>
+            <Interruptor titulo="Sonido" activo={a.sonido} alCambiar={(v) => guardar({ sonido: v })} />
+            <Interruptor titulo="Vibración" activo={a.vibracion} alCambiar={(v) => guardar({ vibracion: v })} />
+          </div>
+          <PantallaBloqueada />
+        </>
+      )}
+      {parte === 'entreno' && (
+        <>
+          <div className="flex flex-col gap-2"><h2 className="text-[15px] font-semibold">Días por semana</h2><ElegirDias elegido={a.metaSemanal} alElegir={(n) => guardar({ metaSemanal: n })} /></div>
+          <div className="flex flex-col gap-2"><h2 className="text-[15px] font-semibold">Peso de tu barra</h2><Fichas etiqueta="Peso de tu barra" opciones={[20, 15, 10, 7.5].map((v) => ({ valor: v, texto: `${num(v)} kg` }))} elegidas={[a.barra]} alElegir={(barra) => guardar({ barra })} /></div>
+          <CampoNumero etiqueta="Descanso para ejercicios nuevos, segundos" entero minimo={10} maximo={900} valor={a.descanso} alCambiar={(v) => v && guardar({ descanso: v })} />
+          <div className={TARJETA}><Interruptor titulo="Pantalla encendida al entrenar" activo={a.pantallaEncendida} alCambiar={(v) => guardar({ pantallaEncendida: v })} /></div>
+        </>
+      )}
+      {parte === 'avisos' && <Avisos a={a} />}
+      {parte === 'widgets' && <Widgets />}
+      {parte === 'copia' && <Copia ultima={a.ultimaCopia} />}
+      {parte === 'version' && <TarjetaVersion />}
     </Pantalla>
   )
 }
@@ -83,7 +97,6 @@ function Widgets() {
   const poner = (tipo: TipoWidget) => void ponerWidget(tipo).then((si) => { if (!si) avisar('Mantén pulsada la pantalla de inicio de tu teléfono, toca Widgets y busca «Mi gimnasio».') }, avisarError)
   return (
     <section className="flex flex-col gap-3">
-      <Titulo>Widgets</Titulo>
       <p className="text-sm text-gris">Toca uno para ponerlo en la pantalla de inicio de tu teléfono.</p>
       <div className={TARJETA}>{WIDGETS.map(([tipo, titulo, texto, Icono]) => <FilaEnlace key={tipo} Icono={Icono} titulo={titulo} texto={texto} alPulsar={() => poner(tipo)} />)}</div>
     </section>
@@ -100,7 +113,6 @@ function Avisos({ a }: { a: Ajustes }) {
   }
   return (
     <section className="flex flex-col gap-3">
-      <Titulo>Recordatorios</Titulo>
       <div className={TARJETA}><Interruptor titulo="Avisarme los días de entreno" texto="Según los días de tus rutinas" activo={a.recordatorios} alCambiar={(v) => cambiar({ recordatorios: v })} /></div>
       {a.recordatorios && <Campo etiqueta="Hora" type="time" value={a.horaRecordatorio} onChange={(e) => { if (e.target.value) void cambiar({ horaRecordatorio: e.target.value }) }} />}
     </section>
@@ -130,7 +142,7 @@ function Copia({ ultima }: { ultima?: number }) {
   })
   return (
     <section className="flex flex-col gap-3">
-      <Titulo extra={ultima ? cuando(new Date(ultima)) : 'Ninguna todavía'}>Copia de seguridad</Titulo>
+      <Titulo>{ultima ? `Última: ${cuando(new Date(ultima)).toLowerCase()}` : 'Aún no tienes ninguna'}</Titulo>
       <p className="text-[15px] leading-relaxed text-gris">Guarda un archivo con todo, incluidas las fotos. No lleva contraseña: ponlo en un sitio que solo uses tú.</p>
       <Boton disabled={ocupado} onClick={exportar}>{ocupado ? 'Un momento…' : 'Guardar una copia'}</Boton>
       <Boton estilo="suave" disabled={ocupado} onClick={() => campo.current?.click()}>Restaurar una copia</Boton>

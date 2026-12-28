@@ -40,7 +40,7 @@ export function TarjetaVersion() {
   const { version, fase, error } = useActualizacion()
   return (
     <section className="flex flex-col gap-3">
-      <Titulo extra={`Tienes la ${paquete.version}`}>Versión</Titulo>
+      <Titulo>Tienes la {paquete.version}</Titulo>
       {version?.hayNueva ? <AvisoActualizacion /> : (
         <>
           {error && <p role="alert" className="text-[15px] font-semibold text-peligro">{error}</p>}

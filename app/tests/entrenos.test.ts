@@ -2,8 +2,9 @@ import './ayuda'
 import { beforeEach, expect, test } from 'vitest'
 import { bd, guardarAjustes, nuevoId } from '../src/datos/bd'
 import { anotarPasado, añadirEjercicio, añadirSerie, completarSerie, empezar, leerDatos, quitarSerie, revisarObjetivos, terminar, ultimaVez } from '../src/datos/entrenar'
-import { discosPorLado, mejorRacha, mejorSerie, rachaSemanas, recordsDe, textoSerie, volumen } from '../src/dominio/entrenos'
+import { discosPorLado, mejorRacha, mejorSerie, rachaSemanas, textoSerie, volumen } from '../src/dominio/entrenos'
 import { avance, insignias, retos } from '../src/dominio/logros'
+import { explicarLogro, historialDeLogros } from '../src/dominio/records'
 import type { Objetivo, Rutina, Serie } from '../src/dominio/tipos'
 
 const rutina: Rutina = { id: 'r', nombre: 'Pecho', dias: [1], ejercicios: [{ ejercicioId: 'press-banca', series: 3, reps: 10, peso: 30, descanso: 90 }, { ejercicioId: 'plancha', series: 1, reps: 45, peso: 0, descanso: 60 }] }
@@ -50,7 +51,7 @@ test('recorrido completo: el segundo entrenamiento recuerda los pesos del primer
   const sesion = d.sesiones.find((s) => s.id === b.id)!
   expect(sesion.ejercicios.map((e) => e.ejercicioId)).toEqual(['press-banca']) // la plancha no se hizo
   expect(await series(b.id)).toHaveLength(1)
-  expect(recordsDe(sesion, d.series, d.tipoDe).map((s) => s.peso)).toEqual([35])
+  expect(historialDeLogros(d.series, d.tipoDe).get(b.id)?.map((l) => explicarLogro(l, 'peso'))).toEqual(['2,5 kg más. Antes: 32,5 kg × 10'])
   expect((await ultimaVez('press-banca')).map((s) => s.peso)).toEqual([35])
   expect(volumen(await series(a.id), d.tipoDe)).toBe(925) // 325 + 300 + 300; la plancha no suma
 })

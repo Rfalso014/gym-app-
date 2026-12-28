@@ -13,13 +13,16 @@ import { FiguraMuscular, textoMusculos } from '../componentes/MapaMuscular'
 import { avisar, avisarError, confirmar } from '../componentes/Mensajes'
 import { Pantalla } from '../componentes/Pantalla'
 import { PantallaDescanso } from '../componentes/PantallaDescanso'
+import { Llamas, TarjetaLogro } from '../componentes/TarjetaLogro'
+import { TusRecords } from '../componentes/TusRecords'
 import { Boton, BotonIcono, Fichas, Titulo } from '../componentes/ui'
 import { bd } from '../datos/bd'
 import { añadirEjercicio, añadirSerie, borrarSesion, cambiarEnSesion, cambiarPeso, completarSerie, quitarEjercicio, quitarSerie, sesionActiva, terminar, ultimaVez } from '../datos/entrenar'
 import { useAjustes, useEjercicios } from '../datos/usar'
-import { discosPorLado, textoSerie } from '../dominio/entrenos'
+import { comparar, discosPorLado, textoSerie } from '../dominio/entrenos'
 import { cuando } from '../dominio/fechas'
 import { num, reloj } from '../dominio/numeros'
+import { LLAMAS, type Logro, logroDe, mejora } from '../dominio/records'
 import type { Ejercicio, Serie, Sesion } from '../dominio/tipos'
 import { descanso, useDescanso } from '../estado/descanso'
 import { useVolver } from '../nativo/botonAtras'
@@ -66,6 +69,10 @@ function EnCurso({ sesion, series }: { sesion: Sesion; series: Serie[] }) {
   const pendiente = suyas.find((s) => !s.hecha)
   const actual = suyas.find((s) => s.id === serieElegida) ?? pendiente ?? suyas.at(-1)
   const antes = useLiveQuery(() => (e ? ultimaVez(e.ejercicioId, sesion.inicio, sesion.id) : []), [e?.ejercicioId, sesion.id]) ?? []
+  // Todas las veces que hiciste este ejercicio: con ellas se sabe si una serie es récord
+  const historia = useLiveQuery(() => (e ? bd.series.where('ejercicioId').equals(e.ejercicioId).toArray() : []), [e?.ejercicioId]) ?? []
+  const logro = (s: Serie) => ejercicio && logroDe(s, historia, ejercicio.tipo)
+  const [ultima, setUltima] = useState<string>() // la serie que acabas de completar
   const siguiente = sesion.ejercicios.find((x, i) => i !== indice && !acabado(x.ejercicioId))
   const hechas = series.filter((s) => s.hecha).length
   const proxima = pendiente ?? (siguiente && deEjercicio(siguiente.ejercicioId).find((s) => !s.hecha))
@@ -80,6 +87,7 @@ function EnCurso({ sesion, series }: { sesion: Sesion; series: Serie[] }) {
     if (!actual || !e) return
     await completarSerie(actual, true)
     setSerieElegida(undefined)
+    setUltima(actual.id)
     const luego = suyas.find((s) => !s.hecha && s.id !== actual.id) ?? (siguiente && deEjercicio(siguiente.ejercicioId).find((s) => !s.hecha))
     if (luego) {
       descanso.empezar(e.descanso, `${ver(luego.ejercicioId).nombre}, serie ${luego.numero}`)
@@ -113,7 +121,13 @@ function EnCurso({ sesion, series }: { sesion: Sesion; series: Serie[] }) {
 
   if (descansando) {
     const x = proxima && ver(proxima.ejercicioId)
-    return <PantallaDescanso alSeguir={seguir} alVolver={() => setDescansando(false)} despues={x && { titulo: `${x.nombre}, serie ${proxima.numero}`, texto: textoSerie(proxima, x.tipo) }} />
+    const hecha = suyas.find((s) => s.id === ultima)
+    const bien = hecha && logro(hecha)
+    const vezAntes = hecha && antes[hecha.numero - 1]
+    return <PantallaDescanso alSeguir={seguir} alVolver={() => setDescansando(false)} despues={x && { titulo: `${x.nombre}, serie ${proxima.numero}`, texto: textoSerie(proxima, x.tipo) }}>
+      {ejercicio && bien ? <TarjetaLogro logro={bien} ejercicio={ejercicio} className="ring-2 ring-[#f79a35]" />
+        : ejercicio && vezAntes && comparar(hecha, vezAntes) > 0 && <p className="rounded-[20px] bg-fondo px-4 py-3"><strong className="font-semibold">Mejor que la última vez.</strong> Esta serie fue de {textoSerie(vezAntes, ejercicio.tipo)}</p>}
+    </PantallaDescanso>
   }
 
   const GRANDE = 'min-h-16 w-full text-lg'
@@ -158,11 +172,13 @@ function EnCurso({ sesion, series }: { sesion: Sesion; series: Serie[] }) {
             <Titulo extra={antes.length ? `Última vez, ${cuando(new Date(antes[0]!.fecha)).toLowerCase()}` : 'Primera vez'}>Series</Titulo>
             <ol className="flex flex-col gap-2">
               {suyas.map((s) => s.id === actual?.id
-                ? <SerieAbierta key={s.id} serie={s} ejercicio={ejercicio} antes={antes[s.numero - 1]} barra={barra} />
-                : <FilaSerie key={s.id} serie={s} ejercicio={ejercicio} antes={antes[s.numero - 1]} alAbrir={() => setSerieElegida(s.id)} />)}
+                ? <SerieAbierta key={s.id} serie={s} ejercicio={ejercicio} antes={antes[s.numero - 1]} barra={barra} logro={logro(s)} />
+                : <FilaSerie key={s.id} serie={s} ejercicio={ejercicio} antes={antes[s.numero - 1]} logro={s.hecha ? logro(s) : undefined} alAbrir={() => setSerieElegida(s.id)} />)}
             </ol>
             <button type="button" onClick={() => añadirSerie(sesion, e.ejercicioId).catch(avisarError)} className="pulsable flex min-h-12 items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-pista text-[15px] font-semibold"><Plus size={18} aria-hidden />Añadir serie</button>
           </section>
+
+          <section className="flex flex-col gap-2"><Titulo>Tus récords</Titulo><TusRecords ejercicio={ejercicio} series={historia} /></section>
 
           {siguiente && <Despues ejercicio={ver(siguiente.ejercicioId)} series={deEjercicio(siguiente.ejercicioId).length} alAbrir={() => abrir(siguiente.ejercicioId)} />}
 
@@ -231,7 +247,7 @@ function EnCurso({ sesion, series }: { sesion: Sesion; series: Serie[] }) {
 }
 
 /** La serie que estás haciendo: números grandes para tocarlos sin mirar mucho. */
-function SerieAbierta({ serie: s, ejercicio, antes, barra }: { serie: Serie; ejercicio: Ejercicio; antes?: Serie; barra: number }) {
+function SerieAbierta({ serie: s, ejercicio, antes, barra, logro }: { serie: Serie; ejercicio: Ejercicio; antes?: Serie; barra: number; logro?: Logro }) {
   const caja = useRef<HTMLLIElement>(null)
   useEffect(() => { caja.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [])
   const tiempo = ejercicio.tipo === 'tiempo'
@@ -245,6 +261,7 @@ function SerieAbierta({ serie: s, ejercicio, antes, barra }: { serie: Serie; eje
       </div>
       <Contador fila etiqueta={ejercicio.tipo === 'peso' ? 'kilos' : 'kilos de más'} valor={s.peso} paso={2.5} maximo={1000} alCambiar={(peso) => void cambiarPeso(s, peso).catch(avisarError)} />
       <Contador fila etiqueta={tiempo ? 'segundos' : 'repeticiones'} valor={s.reps} paso={tiempo ? 5 : 1} maximo={3600} entero alCambiar={(reps) => cambiar({ reps })} />
+      {logro && <TarjetaLogro logro={logro} ejercicio={ejercicio} previsto={!s.hecha} />}
       {discos && discos.length > 0 && <Discos lado={discos} />}
       {discos !== undefined && <p className="text-center text-[15px]">{discos === null ? `No se puede montar con la barra de ${num(barra)} kg` : discos.length ? `Pon ${discos.map((x) => num(x, 2)).join(' + ')} kg por lado` : 'Solo la barra'}</p>}
       <CambiosDePeso peso={s.peso} cambios={s.cambios} tipo={ejercicio.tipo} alCambiar={(cambios) => cambiar({ cambios })} />
@@ -253,14 +270,15 @@ function SerieAbierta({ serie: s, ejercicio, antes, barra }: { serie: Serie; eje
 }
 
 /** Las demás series, en una línea. Tocar una la abre para corregirla. */
-function FilaSerie({ serie: s, ejercicio, antes, alAbrir }: { serie: Serie; ejercicio: Ejercicio; antes?: Serie; alAbrir: () => void }) {
+function FilaSerie({ serie: s, ejercicio, antes, logro, alAbrir }: { serie: Serie; ejercicio: Ejercicio; antes?: Serie; logro?: Logro; alAbrir: () => void }) {
   const texto = textoSerie(s, ejercicio.tipo)
   return (
     <li>
-      <button type="button" aria-label={`Serie ${s.numero}, ${s.hecha ? 'hecha' : 'pendiente'}: ${texto}`} onClick={alAbrir} className="pulsable flex min-h-14 w-full items-center gap-3 rounded-[18px] bg-carta px-3 py-2 text-left">
+      <button type="button" aria-label={`Serie ${s.numero}, ${s.hecha ? 'hecha' : 'pendiente'}: ${texto}${logro ? `. Récord: ${mejora(logro, ejercicio.tipo)}` : ''}`} onClick={alAbrir} className={`pulsable flex min-h-14 w-full items-center gap-3 rounded-[18px] px-3 py-2 text-left ${logro ? 'bg-fuego' : 'bg-carta'}`}>
         <span className={`grid size-9 shrink-0 place-items-center rounded-full font-semibold ${s.hecha ? 'bg-acento text-sobre' : 'bg-fondo'}`}>{s.hecha ? <Check size={19} strokeWidth={3} aria-hidden /> : s.numero}</span>
         <strong className={`min-w-0 flex-1 text-[17px] font-semibold ${s.hecha ? '' : 'text-gris'}`}>{texto}</strong>
-        {antes && <span className="shrink-0 text-sm text-gris">Antes {textoSerie(antes, ejercicio.tipo)}</span>}
+        {logro ? <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold">{mejora(logro, ejercicio.tipo).replace(/repetici.+? /, 'rep. ')}<Llamas cuantas={LLAMAS[logro.tipo]} className="h-6" /></span>
+          : antes && <span className="shrink-0 text-sm text-gris">Antes {textoSerie(antes, ejercicio.tipo)}</span>}
       </button>
     </li>
   )

@@ -47,8 +47,9 @@ test('la primera vez pide los datos, crea rutinas y no vuelve a aparecer', async
   await page.goto('/perfil')
   await expect(page.getByText('28 años')).toBeVisible()
   await expect(page.getByText('León')).toBeVisible()
-  await expect(page.getByText('70,5 kg, 172 cm')).toBeVisible()
   await foto(page, 'perfil')
+  await page.goto('/progreso?ver=cuerpo')
+  await expect(page.getByText('70,5 kg, 172 cm')).toBeVisible()
   await page.goto('/rutinas')
   await expect(page.getByRole('link', { name: /Lun Pecho y tríceps/ })).toBeVisible()
   await foto(page, 'rutinas')
@@ -64,11 +65,11 @@ test('la primera vez pide los datos, crea rutinas y no vuelve a aparecer', async
 
 test('modo oscuro: se elige, se recuerda y sigue al teléfono en automático', async ({ page }) => {
   await sinBienvenida(page)
-  await page.goto('/ajustes')
+  await page.goto('/ajustes?ver=aspecto')
   expect(await fondo(page)).toBe('rgb(255, 255, 255)')
   await page.getByRole('button', { name: 'Oscuro' }).click()
   await expect.poll(() => fondo(page)).toMatch(/^oklch\(0\.165/)
-  for (const [ruta, n] of [['/', 'inicio'], ['/rutinas', 'rutinas'], ['/ejercicios/sentadilla', 'ficha'], ['/objetivos', 'metas'], ['/perfil', 'perfil'], ['/pasos', 'pasos'], ['/ajustes', 'ajustes']] as const) {
+  for (const [ruta, n] of [['/', 'inicio'], ['/rutinas', 'rutinas'], ['/ejercicios/sentadilla', 'ficha'], ['/objetivos', 'metas'], ['/perfil', 'perfil'], ['/pasos', 'pasos'], ['/progreso?ver=records', 'records'], ['/ajustes?ver=aspecto', 'ajustes']] as const) {
     await page.goto(ruta)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(await fondo(page)).toMatch(/^oklch\(0\.165/)
@@ -82,7 +83,7 @@ test('modo oscuro: se elige, se recuerda y sigue al teléfono en automático', a
   await foto(page, 'oscuro-serie')
   await page.getByRole('button', { name: 'Serie 1 hecha' }).click()
   await foto(page, 'oscuro-descanso')
-  await page.goto('/ajustes')
+  await page.goto('/ajustes?ver=aspecto')
   await page.getByRole('button', { name: 'Automático' }).click()
   await expect.poll(() => fondo(page)).toBe('rgb(255, 255, 255)')
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -100,7 +101,7 @@ test('el sonido de la alarma se oye al elegirlo y al acabar el descanso', async 
   const pedidos: string[] = []
   page.on('request', (r) => { if (r.url().endsWith('.wav')) pedidos.push(r.url().split('/').at(-1)!) })
   const sonados = () => page.evaluate(() => (window as unknown as { sonados: number }).sonados)
-  await page.goto('/ajustes')
+  await page.goto('/ajustes?ver=alarma')
   await page.getByRole('radio', { name: 'Gong' }).click()
   await expect(page.getByRole('radio', { name: 'Gong' })).toBeChecked()
   await expect.poll(sonados).toBe(1)
@@ -121,7 +122,7 @@ test('el sonido de la alarma se oye al elegirlo y al acabar el descanso', async 
 
 test('el color de la app se elige y se recuerda, y las tarjetas vivas siguen siendo legibles', async ({ page }) => {
   await sinBienvenida(page)
-  await page.goto('/ajustes')
+  await page.goto('/ajustes?ver=aspecto')
   const tono = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--tono'))
   expect(await tono()).toBe('158')
   await page.getByRole('button', { name: 'Violeta' }).click()

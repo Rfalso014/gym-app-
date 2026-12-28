@@ -8,12 +8,13 @@ import { Hoja } from '../componentes/Hoja'
 import { MapaMuscular } from '../componentes/MapaMuscular'
 import { avisar, avisarError, confirmar } from '../componentes/Mensajes'
 import { Pantalla } from '../componentes/Pantalla'
+import { TusRecords } from '../componentes/TusRecords'
 import { Boton, BotonIcono, Titulo } from '../componentes/ui'
 import { bd, nuevoId } from '../datos/bd'
 import { añadirARutina } from '../datos/entrenar'
 import { useEjercicios, useImagen } from '../datos/usar'
 import { animacionDe } from '../dominio/catalogo'
-import { mejorSerie, porSesion, textoSerie } from '../dominio/entrenos'
+import { porSesion, textoSerie } from '../dominio/entrenos'
 import { cuando } from '../dominio/fechas'
 import { usePasosExternos } from '../nativo/animaciones'
 import { enAndroid } from '../nativo/telefono'
@@ -28,7 +29,6 @@ export function EjercicioFicha() {
   const foto = useLiveQuery(() => bd.fotos.where('ejercicioId').equals(id).first(), [id])
   const url = useImagen(foto?.imagen)
   const series = useLiveQuery(() => bd.series.where('ejercicioId').equals(id).filter((s) => s.hecha).toArray(), [id]) ?? []
-  const mejor = mejorSerie(series, e.tipo)
   const codigo = animacionDe(id)
   // Los ejercicios que vienen de ExerciseDB no traen texto: se descarga del servicio, que está en inglés
   const externos = usePasosExternos(e.instrucciones.length ? undefined : codigo).dato
@@ -47,9 +47,10 @@ export function EjercicioFicha() {
     <Pantalla titulo={e.nombre} volver pie={<Boton className="min-h-14 w-full text-lg" onClick={() => (rutinas.length ? setEligiendo(true) : void navegar('/rutinas/nueva'))}><Plus size={21} aria-hidden />{rutinas.length ? 'Añadir a una rutina' : 'Crear una rutina'}</Boton>} acciones={propios.has(id) && <BotonIcono etiqueta="Editar ejercicio" className="bg-carta" onClick={() => void navegar(`/ejercicios/${id}/editar`)}><Pencil size={22} aria-hidden /></BotonIcono>}>
       {url && <div className="relative"><img src={url} alt={`Tu foto de ${e.nombre}`} className="max-h-80 w-full rounded-[22px] object-cover" /><BotonIcono etiqueta="Quitar foto" className="absolute top-2 right-2 bg-fondo" onClick={quitarFoto}><Trash2 size={20} aria-hidden /></BotonIcono></div>}
       {codigo && enAndroid && <PanelAnimacion key={codigo} ejercicio={e} />}
-      <dl className="grid grid-cols-3 gap-2 text-center">
-        {[['Trabaja', e.grupo], ['Equipo', e.equipo], ['Tu mejor', mejor ? textoSerie(mejor, e.tipo) : '–']].map(([t, v]) => <div key={t} className="min-w-0 rounded-[18px] bg-carta px-1.5 py-3"><dt className="text-[13px] text-gris">{t}</dt><dd className="text-[15px] leading-tight font-semibold wrap-break-word">{v}</dd></div>)}
+      <dl className="grid grid-cols-2 gap-2 text-center">
+        {[['Trabaja', e.grupo], ['Equipo', e.equipo]].map(([t, v]) => <div key={t} className="min-w-0 rounded-[18px] bg-carta px-1.5 py-3"><dt className="text-[13px] text-gris">{t}</dt><dd className="text-[15px] leading-tight font-semibold wrap-break-word">{v}</dd></div>)}
       </dl>
+      <section className="flex flex-col gap-3"><Titulo>Tus récords</Titulo><TusRecords ejercicio={e} series={series} /></section>
       <section className="flex flex-col gap-4 rounded-[22px] bg-verde p-5">
         <Titulo>Músculos</Titulo>
         <MapaMuscular principal={e.grupo} secundarios={e.secundarios} />
@@ -63,7 +64,7 @@ export function EjercicioFicha() {
         </section>
       )}
       <section className="flex flex-col gap-3">
-        <Titulo extra={mejor && `Mejor: ${textoSerie(mejor, e.tipo)}`}>Tus últimas veces</Titulo>
+        <Titulo>Tus últimas veces</Titulo>
         {series.length === 0 ? <p className="rounded-[18px] bg-carta p-4.5 text-gris">Todavía no lo has hecho.</p> : (
           <ul>{porSesion(series).slice(0, 8).map((s) => <li key={s[0]!.sesionId}><button type="button" onClick={() => void navegar(`/sesiones/${s[0]!.sesionId}`)} className="flex min-h-13 w-full items-center justify-between gap-4 border-b border-pista py-2.5 text-left"><strong className="shrink-0 font-semibold">{cuando(new Date(s[0]!.fecha))}</strong><span className="text-right text-[15px] text-gris">{s.map((x) => textoSerie(x, e.tipo)).join(', ')}</span></button></li>)}</ul>
         )}

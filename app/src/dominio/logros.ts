@@ -1,10 +1,11 @@
-import { diasEntrenados, entrenosEnSemana, mejorRacha, mejorSerie, recordsDe, volumen } from './entrenos'
+import { diasEntrenados, entrenosEnSemana, mejorRacha, mejorSerie, volumen } from './entrenos'
 import { claveDia, semanaDe, sumarDias } from './fechas'
 import { num } from './numeros'
-import { type Ajustes, CAMPOS_MEDIDA, type Ejercicio, type Medida, type Objetivo, type Pasos, type Serie, type Sesion } from './tipos'
+import { historialDeLogros, resumirLogros, subidasDeMaximo } from './records'
+import { type Ajustes, CAMPOS_MEDIDA, type Ejercicio, type Maximo, type Medida, type Objetivo, type Pasos, type Serie, type Sesion } from './tipos'
 
 /** Todo lo que hace falta para calcular objetivos, insignias y retos. */
-export type Datos = { sesiones: Sesion[]; series: Serie[]; medidas: Medida[]; pasos: Pasos[]; ajustes: Ajustes; tipoDe: (id: string) => Ejercicio['tipo'] }
+export type Datos = { sesiones: Sesion[]; series: Serie[]; medidas: Medida[]; pasos: Pasos[]; maximos: Maximo[]; ajustes: Ajustes; tipoDe: (id: string) => Ejercicio['tipo'] }
 
 export const totalPasos = (p: Pasos | undefined): number | undefined => p?.manual ?? p?.sensor
 
@@ -58,7 +59,9 @@ export function insignias(d: Datos): Insignia[] {
   const dias = diasEntrenados(d.sesiones)
   const racha = mejorRacha(dias, d.ajustes.metaSemanal)
   const kilos = volumen(d.series, d.tipoDe)
-  const records = hechas.reduce((n, s) => n + recordsDe(s, d.series, d.tipoDe).length, 0)
+  const logros = historialDeLogros(d.series, d.tipoDe)
+  const records = hechas.reduce((n, s) => n + resumirLogros(logros.get(s.id) ?? []).length, 0)
+  const maximos = subidasDeMaximo(d.maximos).filter((m) => m.antes).length
   const caminados = d.pasos.filter((p) => (totalPasos(p) ?? 0) >= d.ajustes.metaPasos).length
   const lista: [string, string, string, number, number][] = [
     ['primero', 'Primer paso', 'Termina tu primer entrenamiento', hechas.length, 1],
@@ -69,6 +72,7 @@ export function insignias(d: Datos): Insignia[] {
     ['trimestre', 'Imparable', '12 semanas seguidas en tu meta', racha, 12],
     ['record', 'Superación', 'Bate un récord', records, 1],
     ['records', 'Sin techo', 'Bate 10 récords', records, 10],
+    ['maximo', 'A tope', 'Supera uno de tus máximos', maximos, 1],
     ['tonelada', 'Diez toneladas', '10.000 kg levantados en total', kilos, 10_000],
     ['camion', 'Cien toneladas', '100.000 kg levantados en total', kilos, 100_000],
     ['caminar', 'A buen paso', '7 días en tu meta de pasos', caminados, 7],

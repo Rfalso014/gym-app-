@@ -1,15 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Footprints, Ruler, Trophy } from 'lucide-react'
+import { ChevronRight, Footprints, Ruler } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
 import { bd } from '../datos/bd'
-import { recordsDeSesion } from '../datos/entrenar'
+import { logrosDeSesion } from '../datos/records'
 import { useAjustes, useEjercicios, useImagen } from '../datos/usar'
 import { textoSerie, volumen } from '../dominio/entrenos'
 import { claveDia, sumarDias } from '../dominio/fechas'
 import { totalPasos } from '../dominio/logros'
 import { num } from '../dominio/numeros'
-import { CAMPOS_MEDIDA, type Medida, type Sesion } from '../dominio/tipos'
+import { CAMPOS_MEDIDA, type Maximo, type Medida, type Sesion } from '../dominio/tipos'
 import { Barra } from './Grafica'
+import { Llama } from './Llama'
 import { ImagenEjercicio } from './ListaEjercicios'
 
 const CAMPOS = [['peso', 'Peso', 'kg'], ...CAMPOS_MEDIDA.map(([c, t]) => [c, t, 'cm'] as const), ['altura', 'Altura', 'cm']] as const
@@ -21,12 +22,14 @@ export function ResumenDia({ dia, sesiones }: { dia: Date; sesiones: Sesion[] })
   const d = useLiveQuery(async () => ({
     pasos: totalPasos(await bd.pasos.get(claveDia(dia))),
     medidas: await bd.medidas.where('fecha').between(desde, hasta, true, false).toArray(),
+    maximos: await bd.maximos.where('fecha').between(desde, hasta, true, false).toArray(),
     fotos: await bd.fotos.where('tipo').equals('progreso').filter((f) => f.fecha >= desde && f.fecha < hasta).toArray(),
   }), [desde])
   if (!d) return null
   return (
     <>
       {sesiones.map((s) => <Entreno key={s.id} sesion={s} />)}
+      <Maximos lista={d.maximos} />
       <PasosDelDia pasos={d.pasos} />
       {d.medidas.map((m) => <MedidasDelDia key={m.id} medida={m} />)}
       {d.fotos.length > 0 && <Link to="/fotos" aria-label="Fotos de este día" className="sin-barra -mx-5 flex gap-2.5 overflow-x-auto px-5">{d.fotos.map((f) => <Foto key={f.id} imagen={f.imagen} />)}</Link>}
@@ -34,12 +37,19 @@ export function ResumenDia({ dia, sesiones }: { dia: Date; sesiones: Sesion[] })
   )
 }
 
+/** Los máximos que probaste ese día. */
+function Maximos({ lista }: { lista: Maximo[] }) {
+  const { ver } = useEjercicios()
+  if (!lista.length) return null
+  return <ul aria-label="Máximos de este día" className="rounded-[22px] bg-carta px-4 py-1">{lista.map((m) => <li key={m.id} className="flex min-h-13 items-center justify-between gap-3 border-b border-pista last:border-0"><span>Máximo en {ver(m.ejercicioId).nombre.toLowerCase()}</span><strong className="shrink-0 font-semibold">{num(m.peso, 2)} kg</strong></li>)}</ul>
+}
+
 function Entreno({ sesion: s }: { sesion: Sesion }) {
   const navegar = useNavigate()
   const { ver } = useEjercicios()
   const datos = useLiveQuery(async () => ({
     series: (await bd.series.where('sesionId').equals(s.id).toArray()).sort((a, b) => a.numero - b.numero),
-    records: new Set((await recordsDeSesion(s.id)).map((r) => r.id)),
+    records: new Set((await logrosDeSesion(s.id)).map((l) => l.serie.id)),
   }), [s])
   if (!datos) return null
   const { series, records } = datos
@@ -70,7 +80,7 @@ function Entreno({ sesion: s }: { sesion: Sesion }) {
 }
 
 const SerieHecha = ({ texto, record }: { texto: string; record: boolean }) => (
-  <li className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[15px] font-medium ${record ? 'bg-acento text-sobre' : 'bg-fondo'}`}>{record && <Trophy size={15} aria-label="Récord" />}{texto}</li>
+  <li className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[15px] font-medium ${record ? 'bg-fuego' : 'bg-fondo'}`}>{record && <><Llama className="h-4.5" /><span className="sr-only">Récord: </span></>}{texto}</li>
 )
 
 function PasosDelDia({ pasos }: { pasos?: number }) {

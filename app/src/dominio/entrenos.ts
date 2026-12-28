@@ -21,7 +21,7 @@ function textoParte(s: Parte, tipo: Tipo): string {
 }
 
 /** Positivo si `a` es mejor que `b`. Primero cuenta el peso y, si empatan, las repeticiones o segundos. */
-const comparar = (a: Serie, b: Serie) => a.peso - b.peso || a.reps - b.reps
+export const comparar = (a: Parte, b: Parte) => a.peso - b.peso || a.reps - b.reps
 
 /** La marca más alta. Si cambiaste de peso en una serie, cada parte compite por separado. */
 export function mejorSerie(series: Serie[], tipo: Tipo): Serie | undefined {
@@ -35,17 +35,6 @@ export function porSesion(series: Serie[]): Serie[][] {
   const grupos = new Map<string, Serie[]>()
   for (const s of series) grupos.set(s.sesionId, [...(grupos.get(s.sesionId) ?? []), s])
   return [...grupos.values()].map((g) => g.sort((a, b) => a.numero - b.numero)).sort((a, b) => b[0]!.fecha - a[0]!.fecha)
-}
-
-/** Récords logrados en un entrenamiento: mejoran todo lo anterior. La primera vez no cuenta como récord. */
-export function recordsDe(sesion: Sesion, series: Serie[], tipoDe: (id: string) => Tipo): Serie[] {
-  return sesion.ejercicios.flatMap(({ ejercicioId }) => {
-    const tipo = tipoDe(ejercicioId)
-    const suyas = series.filter((s) => s.ejercicioId === ejercicioId)
-    const ahora = mejorSerie(suyas.filter((s) => s.sesionId === sesion.id), tipo)
-    const antes = mejorSerie(suyas.filter((s) => s.sesionId !== sesion.id && s.fecha < sesion.inicio), tipo)
-    return ahora && antes && comparar(ahora, antes) > 0 ? [ahora] : []
-  })
 }
 
 /** Kilos levantados: peso × repeticiones de cada serie hecha. Los segundos no se multiplican. */

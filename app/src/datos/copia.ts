@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { esquemaAjustes, esquemaEjercicio, esquemaMedida, esquemaObjetivo, esquemaPasos, esquemaRutina, esquemaSerie, esquemaSesion, type Foto } from '../dominio/tipos'
+import { esquemaAjustes, esquemaEjercicio, esquemaMaximo, esquemaMedida, esquemaObjetivo, esquemaPasos, esquemaRutina, esquemaSerie, esquemaSesion, type Foto } from '../dominio/tipos'
 import { bd } from './bd'
 
 // Las fotos se guardan como texto (base64) porque un archivo JSON no admite imágenes.
@@ -13,6 +13,7 @@ const esquemaCopia = z.object({
   fecha: z.number(),
   ejercicios: z.array(esquemaEjercicio), rutinas: z.array(esquemaRutina), sesiones: z.array(esquemaSesion), series: z.array(esquemaSerie),
   medidas: z.array(esquemaMedida), pasos: z.array(esquemaPasos), objetivos: z.array(esquemaObjetivo), ajustes: z.array(esquemaAjustes), fotos: z.array(esquemaFoto),
+  maximos: z.array(esquemaMaximo).default([]), // las copias anteriores a la 1.7.0 no los tienen
 })
 export type Copia = z.infer<typeof esquemaCopia>
 
@@ -29,11 +30,11 @@ function aImagen(texto: string): Blob {
 }
 
 export async function crearCopia(): Promise<string> {
-  const [ejercicios, rutinas, sesiones, series, medidas, pasos, objetivos, ajustes, fotos] = await Promise.all([
-    bd.ejercicios.toArray(), bd.rutinas.toArray(), bd.sesiones.toArray(), bd.series.toArray(), bd.medidas.toArray(), bd.pasos.toArray(), bd.objetivos.toArray(), bd.ajustes.toArray(), bd.fotos.toArray(),
+  const [ejercicios, rutinas, sesiones, series, medidas, pasos, objetivos, ajustes, fotos, maximos] = await Promise.all([
+    bd.ejercicios.toArray(), bd.rutinas.toArray(), bd.sesiones.toArray(), bd.series.toArray(), bd.medidas.toArray(), bd.pasos.toArray(), bd.objetivos.toArray(), bd.ajustes.toArray(), bd.fotos.toArray(), bd.maximos.toArray(),
   ])
   const copia: Copia = {
-    app: 'mi-gimnasio', version: 1, fecha: Date.now(), ejercicios, rutinas, sesiones, series, medidas, pasos, objetivos, ajustes,
+    app: 'mi-gimnasio', version: 1, fecha: Date.now(), ejercicios, rutinas, sesiones, series, medidas, pasos, objetivos, ajustes, maximos,
     fotos: await Promise.all(fotos.map(async (f) => ({ ...f, imagen: await aTexto(f.imagen) }))),
   }
   return JSON.stringify(copia)
@@ -66,5 +67,6 @@ export async function restaurar(copia: Copia): Promise<void> {
     await bd.objetivos.bulkAdd(copia.objetivos)
     await bd.ajustes.bulkAdd(copia.ajustes)
     await bd.fotos.bulkAdd(fotos)
+    await bd.maximos.bulkAdd(copia.maximos)
   })
 }

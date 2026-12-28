@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Dumbbell, Flame, Footprints, Play, Plus, Search, ShieldCheck, Trophy, Weight } from 'lucide-react'
+import { ChevronRight, Dumbbell, Footprints, Play, Plus, ShieldCheck, Weight } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { AvisoActualizacion } from '../componentes/Actualizacion'
@@ -10,17 +10,17 @@ import { Barra } from '../componentes/Grafica'
 import { Llama } from '../componentes/Llama'
 import { avisarError } from '../componentes/Mensajes'
 import { Montes } from '../componentes/Montes'
+import { UltimosLogros, ultimosLogros } from '../componentes/UltimosLogros'
 import { Boton, Titulo } from '../componentes/ui'
 import { bd, esNuevo } from '../datos/bd'
 import { empezar, leerDatos } from '../datos/entrenar'
 import { useEjercicios } from '../datos/usar'
-import { diasEntrenados, entrenosEnSemana, mejorRacha, minutosAproximados, rachaSemanas, recordsDe, rutinasDelDia, textoSerie } from '../dominio/entrenos'
-import { claveDia, cuando, fechaLarga, INICIALES, mismoDia, semanaDe, sumarDias } from '../dominio/fechas'
-import { avance, describirObjetivo, retos, totalPasos, valorActual } from '../dominio/logros'
+import { diasEntrenados, entrenosEnSemana, mejorRacha, minutosAproximados, rachaSemanas, rutinasDelDia } from '../dominio/entrenos'
+import { claveDia, fechaLarga, INICIALES, mismoDia, semanaDe, sumarDias } from '../dominio/fechas'
+import { avance, describirObjetivo, totalPasos, valorActual } from '../dominio/logros'
 import { num } from '../dominio/numeros'
 import type { Rutina } from '../dominio/tipos'
 
-const cuantas = (n: number) => (n === 1 ? '1 serie' : `${n} series`)
 const semanasTexto = (n: number) => (n === 1 ? '1 semana' : `${n} semanas`)
 const DOS_SEMANAS = 14 * 86_400_000
 const ENLACE = 'pulsable flex min-h-13 items-center justify-center gap-2.5 rounded-[18px] font-semibold'
@@ -46,18 +46,13 @@ export function Inicio() {
   const peso = valorActual({ tipo: 'peso' }, d, hoy)
   const metaPeso = objetivos.find((o) => o.tipo === 'peso')?.meta
   const pasos = totalPasos(d.pasos.find((p) => p.dia === claveDia(hoy)))
-  const record = terminadas.slice(0, 40).flatMap((s) => recordsDe(s, d.series, d.tipoDe))[0]
+  const ultimo = ultimosLogros(d, 1)
   const sinCopia = terminadas.length >= 3 && Date.now() - (d.ajustes.ultimaCopia ?? 0) > DOS_SEMANAS
-  const metas = [
-    ...objetivos.slice(0, 2).map((o) => { const v = valorActual(o, d, hoy); const { nombre, unidad } = describirObjetivo(o, ver); return { id: o.id, titulo: nombre, texto: `${v === undefined ? 'Sin datos' : num(v)} de ${num(o.meta)} ${unidad}`, parte: avance(o, v) } }),
-    ...retos(d, hoy).slice(0, 2),
-  ]
+  const metas = objetivos.slice(0, 2).map((o) => { const v = valorActual(o, d, hoy); const { nombre, unidad } = describirObjetivo(o, ver); return { id: o.id, titulo: nombre, texto: `${v === undefined ? 'Sin datos' : num(v)} de ${num(o.meta)} ${unidad}`, parte: avance(o, v) } })
   // «–» significa «sin datos». No se muestra 0 porque parecería una medición real.
   const datos = [
     { Icono: Footprints, titulo: 'Pasos', valor: pasos === undefined ? '–' : num(pasos), texto: pasos === undefined ? (d.ajustes.sensorPasos ? 'Aún sin medir hoy' : 'Activa el contador') : pasos >= d.ajustes.metaPasos ? '¡Meta cumplida!' : `Faltan ${num(d.ajustes.metaPasos - pasos)}`, ruta: '/pasos', color: 'bg-azul' },
-    { Icono: Flame, titulo: 'Racha', valor: terminadas.length ? semanasTexto(racha) : '–', texto: mejor > racha ? `La mejor: ${mejor}` : `Entrenando ${meta} ${meta === 1 ? 'día' : 'días'}`, ruta: '/objetivos', color: 'bg-arena' },
     { Icono: Weight, titulo: 'Peso', valor: peso === undefined ? '–' : `${num(peso)} kg`, texto: metaPeso ? `Meta: ${num(metaPeso)} kg` : peso === undefined ? 'Anota el de hoy' : 'Ponte una meta', ruta: peso !== undefined && !metaPeso ? '/objetivos' : '/medidas', color: 'bg-verde' },
-    { Icono: Trophy, titulo: 'Récord', valor: record ? textoSerie(record, d.tipoDe(record.ejercicioId)) : '–', texto: record ? ver(record.ejercicioId).nombre : 'Supera tu mejor serie', ruta: record ? `/sesiones/${record.sesionId}` : '/progreso', color: 'bg-carta' },
   ]
 
   return (
@@ -89,7 +84,15 @@ export function Inicio() {
               )
             })}
           </ol>
+          <Link to="/calendario" className="pulsable flex min-h-12 items-center gap-2.5 rounded-[18px] bg-carta px-3.5 text-[15px]"><Llama apagada={!racha} className="h-7" /><span className="flex-1 font-semibold">{racha ? `${semanasTexto(racha)} de racha` : 'Enciende tu racha'}</span><span className="text-gris">{mejor > racha ? `La mejor: ${mejor}` : 'Calendario'}</span><ChevronRight size={20} className="text-gris" aria-hidden /></Link>
         </section>
+
+        {ultimo.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <Titulo>Tu último récord</Titulo>
+            <Link to="/progreso?ver=records" className="pulsable"><UltimosLogros lista={ultimo} /></Link>
+          </section>
+        )}
 
         <section aria-label="Resumen" className="grid grid-cols-2 gap-3">
           {datos.map(({ Icono, titulo, valor, texto, ruta, color }) => (
@@ -100,21 +103,13 @@ export function Inicio() {
           ))}
         </section>
 
-        <Link to="/ejercicios" className={`${ENLACE} bg-carta`}><Search size={20} aria-hidden />Ver todos los ejercicios</Link>
+        {sinCopia && <div className="rounded-[22px] bg-melocoton px-4 py-1"><FilaEnlace Icono={ShieldCheck} titulo="Guarda una copia" texto="Si pierdes el teléfono, pierdes tu historial." ruta="/ajustes?ver=copia" /></div>}
 
-        {sinCopia && <div className="rounded-[22px] bg-melocoton px-4 py-1"><FilaEnlace Icono={ShieldCheck} titulo="Guarda una copia" texto="Si pierdes el teléfono, pierdes tu historial." ruta="/ajustes" /></div>}
-
-        <section className="flex flex-col gap-3.5">
-          <Titulo>Metas y retos</Titulo>
+        {metas.length > 0 && <section className="flex flex-col gap-3.5">
+          <Titulo>Tus metas</Titulo>
           {metas.map((r) => <Link key={r.id} to="/objetivos" className="flex flex-col gap-1.5"><span className="flex items-baseline justify-between gap-3"><strong className="font-semibold">{r.titulo}</strong><span className="shrink-0 text-sm text-gris">{r.texto}</span></span><Barra parte={r.parte} nombre={r.titulo} /></Link>)}
-        </section>
+        </section>}
 
-        {terminadas.length > 0 && (
-          <section className="flex flex-col gap-1">
-            <Titulo>Últimos entrenamientos</Titulo>
-            <ul>{terminadas.slice(0, 3).map((s) => <li key={s.id}><Link to={`/sesiones/${s.id}`} className="flex min-h-14 items-center gap-3 border-b border-pista py-2"><span className="min-w-0 flex-1"><strong className="block font-semibold">{s.nombre}</strong><span className="text-sm text-gris">{cuando(new Date(s.inicio))}, {cuantas(d.series.filter((x) => x.sesionId === s.id).length)}</span></span><ChevronRight size={21} className="text-gris" aria-hidden /></Link></li>)}</ul>
-          </section>
-        )}
       </div>
     </main>
   )

@@ -46,7 +46,7 @@ describe('rutinas de inicio', () => {
 
 it('una meta de medida avanza al bajar y usa la última anotación de esa medida', () => {
   const o = { id: 'o', tipo: 'medida', medida: 'cintura', inicio: 90, meta: 80, creado: 0 } as const
-  const d = { sesiones: [], series: [], pasos: [], ajustes: AJUSTES_INICIALES, tipoDe: () => 'peso' as const, medidas: [{ id: '1', fecha: 1, cintura: 90 }, { id: '2', fecha: 2, cintura: 85 }, { id: '3', fecha: 3, peso: 70 }] }
+  const d = { sesiones: [], series: [], maximos: [], pasos: [], ajustes: AJUSTES_INICIALES, tipoDe: () => 'peso' as const, medidas: [{ id: '1', fecha: 1, cintura: 90 }, { id: '2', fecha: 2, cintura: 85 }, { id: '3', fecha: 3, peso: 70 }] }
   expect(valorActual(o, d, new Date())).toBe(85)
   expect(avance(o, 85)).toBe(0.5)
   expect(avance(o, 95)).toBe(0)
@@ -61,7 +61,7 @@ it('el resumen de los widgets reparte las rutinas por día y muestra la primera 
   const hoy = new Date(2026, 11, 24, 10) // jueves
   const d = {
     sesiones: [{ id: 's', nombre: 'x', inicio: new Date(2026, 11, 21, 9).getTime(), fin: new Date(2026, 11, 21, 10).getTime(), ejercicios: [] }],
-    series: [], medidas: [{ id: '1', fecha: 1, peso: 82 }], pasos: [{ dia: '2026-12-24', sensor: 900, manual: 1200 }], ajustes: AJUSTES_INICIALES, tipoDe: () => 'peso' as const,
+    series: [], maximos: [], medidas: [{ id: '1', fecha: 1, peso: 82 }], pasos: [{ dia: '2026-12-24', sensor: 900, manual: 1200 }], ajustes: AJUSTES_INICIALES, tipoDe: () => 'peso' as const,
   }
   const rutina = (nombre: string, dias: number[]) => ({ id: nombre, nombre, dias, ejercicios: [{ ejercicioId: 'press-banca', series: 3, reps: 10, peso: 20, descanso: 90 }] })
   const meta = { tipo: 'peso', inicio: 84, meta: 80 } as const

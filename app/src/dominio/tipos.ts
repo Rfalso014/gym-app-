@@ -75,6 +75,10 @@ export const esquemaSerie = z.object({
 export type Serie = z.infer<typeof esquemaSerie>
 export type Parte = Pick<Serie, 'peso' | 'reps'>
 
+/** Lo más que levantaste una sola vez (1RM). Va aparte de las series: es una prueba, no el entreno de cada día. */
+export const esquemaMaximo = z.object({ id, ejercicioId: id, peso: z.number().positive().max(1000), fecha })
+export type Maximo = z.infer<typeof esquemaMaximo>
+
 export const CAMPOS_MEDIDA = [
   ['pecho', 'Pecho'], ['cintura', 'Cintura'], ['cadera', 'Cadera'], ['brazo', 'Brazo'], ['muslo', 'Muslo'], ['pantorrilla', 'Pantorrilla'],
 ] as const

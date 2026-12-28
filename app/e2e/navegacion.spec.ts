@@ -50,12 +50,12 @@ test('nada se sale por los lados, ni en un teléfono estrecho', async ({ page })
   await sinBienvenida(page)
   for (const width of [360, 412]) {
     await page.setViewportSize({ width, height: 800 })
-    for (const ruta of ['/', '/rutinas', '/rutinas/nueva', '/entrenar', '/ejercicios', '/ejercicios/nuevo', '/ejercicios/sentadilla', '/progreso', '/medidas', '/fotos', '/pasos', '/objetivos', '/calendario', '/perfil', '/ajustes', '/bienvenida']) {
+    for (const ruta of ['/', '/rutinas', '/rutinas/nueva', '/entrenar', '/ejercicios', '/ejercicios/nuevo', '/ejercicios/sentadilla', '/progreso', '/progreso?ver=records', '/progreso?ver=cuerpo', '/medidas', '/fotos', '/pasos', '/objetivos', '/calendario', '/perfil', '/ajustes?ver=aspecto', '/ajustes?ver=alarma', '/ajustes?ver=entreno', '/ajustes?ver=copia', '/ajustes?ver=version', '/bienvenida']) {
       await page.goto(ruta)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       const sobra = await page.evaluate(() => Math.max(...[...document.querySelectorAll('html, main')].map((e) => e.scrollWidth - e.clientWidth)))
       expect(sobra, `${ruta} a ${width}px`).toBe(0)
-      if (width === 412) await page.screenshot({ path: `test-results/pantallas${ruta === '/' ? '/vacia-inicio' : ruta.replace('/', '/vacia-')}.png`, animations: 'disabled' })
+      if (width === 412) await page.screenshot({ path: `test-results/pantallas${ruta === '/' ? '/vacia-inicio' : ruta.replace('/', '/vacia-').replace('?ver=', '-')}.png`, animations: 'disabled' })
     }
   }
   expect(errores).toEqual([])

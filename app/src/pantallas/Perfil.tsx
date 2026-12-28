@@ -1,5 +1,6 @@
+import paquete from '../../package.json'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, Camera, Info, PawPrint, Ruler, Settings, Smartphone } from 'lucide-react'
+import { Bell, CalendarDays, Camera, Dumbbell, Info, LayoutGrid, type LucideIcon, Palette, PawPrint, RefreshCw, ShieldCheck, Smartphone, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Animal, ElegirAnimal } from '../componentes/Animal'
@@ -9,13 +10,15 @@ import { FilaEnlace } from '../componentes/Enlaces'
 import { Hoja } from '../componentes/Hoja'
 import { avisarError } from '../componentes/Mensajes'
 import { Pantalla } from '../componentes/Pantalla'
-import { Boton, Campo } from '../componentes/ui'
+import { Boton, Campo, Titulo } from '../componentes/ui'
 import { guardarAjustes, leerAjustes } from '../datos/bd'
-import { leerDatos } from '../datos/entrenar'
-import { claveDia, edad } from '../dominio/fechas'
-import { valorActual } from '../dominio/logros'
+import { claveDia, cuando, edad } from '../dominio/fechas'
 import { num } from '../dominio/numeros'
 import type { Ajustes } from '../dominio/tipos'
+import { enAndroid } from '../nativo/telefono'
+import { PARTES_AJUSTES, type ParteAjustes } from './AjustesVista'
+
+const TARJETA = 'rounded-[22px] bg-carta px-4 py-1'
 
 const guardar = (c: Partial<Ajustes>) => void guardarAjustes(c).catch(avisarError)
 
@@ -23,15 +26,20 @@ export function Perfil() {
   const navegar = useNavigate()
   // Sin valor mientras se lee: si no, los campos de texto se crearían vacíos
   const a = useLiveQuery(leerAjustes)
-  const [eligiendo, setEligiendo] = useState(false)
+  const [hoja, setHoja] = useState<'datos' | 'animal'>()
   const foto = useFotoPerfil()
-  const fisico = useLiveQuery(async () => {
-    const d = await leerDatos()
-    return { peso: valorActual({ tipo: 'peso' }, d, new Date()), altura: d.medidas.filter((m) => m.altura).sort((x, y) => y.fecha - x.fecha)[0]?.altura }
-  })
   if (!a) return null
   const anios = edad(a.nacimiento)
-  const datos = [fisico?.peso !== undefined && `${num(fisico.peso)} kg`, fisico?.altura && `${num(fisico.altura)} cm`].filter(Boolean).join(', ')
+  // Cada fila dice cómo está puesto: muchas veces no hace falta ni entrar
+  const ajustes: [ParteAjustes, LucideIcon, string][] = [
+    ['aspecto', Palette, { claro: 'Modo claro', oscuro: 'Modo oscuro', sistema: 'Como tu teléfono' }[a.tema]],
+    ['alarma', Bell, a.sonido ? a.sonidoAlarma : 'Sin sonido'],
+    ['entreno', Dumbbell, `${a.metaSemanal} ${a.metaSemanal === 1 ? 'día' : 'días'} por semana, barra de ${num(a.barra)} kg`],
+    ['avisos', CalendarDays, a.recordatorios ? `A las ${a.horaRecordatorio}` : 'Apagados'],
+    ...(enAndroid ? [['widgets', LayoutGrid, 'Para la pantalla de inicio'] as [ParteAjustes, LucideIcon, string]] : []),
+    ['copia', ShieldCheck, a.ultimaCopia ? `Última: ${cuando(new Date(a.ultimaCopia)).toLowerCase()}` : 'Aún no tienes ninguna'],
+    ['version', RefreshCw, `Tienes la ${paquete.version}`],
+  ]
 
   return (
     <Pantalla titulo="Perfil">
@@ -48,23 +56,31 @@ export function Perfil() {
         <BotonFoto lado={512} estilo="claro" className="relative mt-3.5 min-h-12" alTener={ponerFotoPerfil}><Camera size={20} aria-hidden />{foto ? 'Cambiar foto' : 'Poner foto'}</BotonFoto>
       </section>
 
-      <section className="flex flex-col gap-4">
-        <Campo etiqueta="Nombre" maxLength={40} defaultValue={a.nombre} onChange={(e) => guardar({ nombre: e.target.value.trim() })} />
-        <Campo etiqueta="Fecha de nacimiento" type="date" max={claveDia(new Date())} defaultValue={a.nacimiento} onChange={(e) => guardar({ nacimiento: e.target.value || undefined })} />
-        <Campo etiqueta="¿Qué quieres conseguir?" maxLength={200} defaultValue={a.proposito} onChange={(e) => guardar({ proposito: e.target.value })} />
+      <section className="flex flex-col gap-3">
+        <Titulo>Tú</Titulo>
+        <div className={TARJETA}>
+          <FilaEnlace Icono={UserRound} titulo="Tus datos" texto="Nombre, nacimiento y propósito" alPulsar={() => setHoja('datos')} />
+          <FilaEnlace Icono={PawPrint} titulo="Tu compañero" texto={a.animal} alPulsar={() => setHoja('animal')} />
+        </div>
       </section>
-
-      <section className="rounded-[22px] bg-carta px-4 py-1">
-        <FilaEnlace Icono={PawPrint} titulo="Tu compañero" texto={a.animal} alPulsar={() => setEligiendo(true)} />
-        <FilaEnlace Icono={Ruler} titulo="Datos físicos" texto={datos || 'Anota tu peso y tu altura'} ruta="/medidas" />
-        <FilaEnlace Icono={CalendarDays} titulo="Historial" texto="Todos tus entrenamientos" ruta="/calendario" />
-        <FilaEnlace Icono={Settings} titulo="Ajustes" texto="Aspecto, alarma y copia de seguridad" ruta="/ajustes" />
-        <FilaEnlace Icono={Info} titulo="Ver la introducción" texto="Repite la bienvenida" alPulsar={() => void navegar('/bienvenida')} />
+      <section className="flex flex-col gap-3">
+        <Titulo>Ajustes</Titulo>
+        <div className={TARJETA}>
+          {ajustes.map(([parte, Icono, texto]) => <FilaEnlace key={parte} Icono={Icono} titulo={PARTES_AJUSTES[parte]} texto={texto} ruta={`/ajustes?ver=${parte}`} />)}
+          <FilaEnlace Icono={Info} titulo="Ver la introducción" texto="Repite la bienvenida" alPulsar={() => void navegar('/bienvenida')} />
+        </div>
       </section>
       <p className="flex items-center gap-3 text-sm text-gris"><Smartphone size={22} className="shrink-0" aria-hidden />Tus datos están solo en este teléfono.</p>
 
-      {eligiendo && (
-        <Hoja titulo="Elige tu compañero" alCerrar={() => setEligiendo(false)} pie={<Boton className="w-full" onClick={() => setEligiendo(false)}>Listo</Boton>}>
+      {hoja === 'datos' && (
+        <Hoja titulo="Tus datos" alCerrar={() => setHoja(undefined)} pie={<Boton className="w-full" onClick={() => setHoja(undefined)}>Listo</Boton>}>
+          <Campo etiqueta="Nombre" maxLength={40} defaultValue={a.nombre} onChange={(e) => guardar({ nombre: e.target.value.trim() })} />
+          <Campo etiqueta="Fecha de nacimiento" type="date" max={claveDia(new Date())} defaultValue={a.nacimiento} onChange={(e) => guardar({ nacimiento: e.target.value || undefined })} />
+          <Campo etiqueta="¿Qué quieres conseguir?" maxLength={200} defaultValue={a.proposito} onChange={(e) => guardar({ proposito: e.target.value })} />
+        </Hoja>
+      )}
+      {hoja === 'animal' && (
+        <Hoja titulo="Elige tu compañero" alCerrar={() => setHoja(undefined)} pie={<Boton className="w-full" onClick={() => setHoja(undefined)}>Listo</Boton>}>
           <ElegirAnimal elegido={a.animal} alElegir={(animal) => guardar({ animal })} />
         </Hoja>
       )}

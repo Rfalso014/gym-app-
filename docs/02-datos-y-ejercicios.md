@@ -26,7 +26,7 @@ La app guarda sus datos en el teléfono. Trae 43 ejercicios básicos con instruc
 ## Cómo probarlo
 1. Busca «triceps» sin tilde: debe salir.
 2. Crea un ejercicio con foto y búscalo.
-3. En Perfil → Ajustes, guarda una copia, cambia algo y restáurala.
+3. En Perfil → Copia de seguridad, guarda una copia, cambia algo y restáurala.
 
 Pruebas automáticas: `tests/datos.test.ts`.
 

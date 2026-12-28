@@ -35,7 +35,7 @@ node scripts/animales.mjs
 1. Completa una serie y bloquea el teléfono. Enciende la pantalla: debe verse la barra bajando. Al acabar debe encenderse y sonar.
 2. Baja los avisos durante el descanso y pulsa «+15 s»: la app debe marcar lo mismo.
 3. Cambia el sonido en Ajustes y repite el paso 1.
-4. Ajustes → Widgets: toca uno para añadirlo.
+4. Perfil → Widgets: toca uno para añadirlo.
 
 Pruebas automáticas: `PasosYWidgetsTest.java` y `e2e/telefono.spec.ts`.
 

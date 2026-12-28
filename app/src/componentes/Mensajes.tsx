@@ -1,7 +1,7 @@
 // Avisos cortos y preguntas de confirmación. Se llaman desde cualquier sitio:
 //   avisar('Rutina guardada')
 //   if (await confirmar({ titulo: '¿Borrar?', boton: 'Borrar' })) ...
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { Hoja } from './Hoja'
 import { Boton } from './ui'
 
@@ -30,6 +30,13 @@ export function confirmar(p: Omit<Pregunta, 'responder'>): Promise<boolean> {
 
 export function Mensajes() {
   const { aviso, pregunta } = useSyncExternalStore(suscribir, () => estado)
+  const caja = useRef<HTMLDivElement>(null)
+  // Un panel abierto tapa todo lo demás. Como «popover», el aviso se pone encima; se cierra y se abre para quedar sobre el último panel.
+  useEffect(() => {
+    if (!aviso || !caja.current?.showPopover) return
+    if (caja.current.matches(':popover-open')) caja.current.hidePopover()
+    caja.current.showPopover()
+  }, [aviso])
   return (
     <>
       {pregunta && (
@@ -42,7 +49,7 @@ export function Mensajes() {
           {pregunta.texto && <p className="leading-relaxed text-gris">{pregunta.texto}</p>}
         </Hoja>
       )}
-      <div role="status" className="pointer-events-none fixed inset-x-5 bottom-[calc(92px+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md">
+      <div ref={caja} popover="manual" role="status" className="pointer-events-none fixed inset-x-5 top-auto h-fit w-auto overflow-visible bg-transparent bottom-[calc(92px+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md">
         {aviso && <p className="salta rounded-2xl bg-tinta px-5 py-3.5 text-center text-[15px] font-semibold text-fondo">{aviso}</p>}
       </div>
     </>

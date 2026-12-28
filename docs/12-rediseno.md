@@ -23,7 +23,7 @@ Colores nuevos, tarjetas grandes, un animal que te acompaña y una bienvenida la
 
 ## Cómo probarlo
 1. En Perfil, pulsa «Ver la introducción».
-2. En Ajustes → Aspecto, cambia entre claro y oscuro.
+2. En Perfil → Aspecto y color, cambia entre claro y oscuro.
 3. En Perfil → Tu compañero, elige otro animal y vuelve a Inicio.
 
 Pruebas automáticas: `tests/novedades.test.ts` y `e2e/bienvenida.spec.ts`.
@@ -32,7 +32,7 @@ Pruebas automáticas: `tests/novedades.test.ts` y `e2e/bienvenida.spec.ts`.
 Es el lobo. `node scripts/logo.mjs` crea de una vez el icono, la versión de una tinta y el de los avisos. Para cambiarlo, edita los puntos en ese archivo, no los XML.
 
 ## El color lo eliges tú
-En Ajustes → Color de la app hay ocho colores y una barra para elegir cualquier otro. También puedes elegir si las tarjetas del modo oscuro son suaves o vivas.
+En Perfil → Aspecto y color hay ocho colores y una barra para elegir cualquier otro. También puedes elegir si las tarjetas del modo oscuro son suaves o vivas.
 
 1. `ElegirColor.tsx` guarda un número, el tono (de 0 a 359).
 2. `estado/tema.ts` lo pone en la página como `--tono`.

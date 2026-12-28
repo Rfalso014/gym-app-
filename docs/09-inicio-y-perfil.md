@@ -6,7 +6,7 @@ Inicio junta lo importante del día. Perfil guarda tu foto, nombre, edad y compa
 ## Cómo funciona
 | Archivo | Qué hace |
 |---|---|
-| `pantallas/Inicio.tsx` | Semana, rutina de hoy, último récord, retos y accesos |
+| `pantallas/Inicio.tsx` | Rutina de hoy, semana, último récord, pasos, peso y tus metas |
 | `pantallas/Perfil.tsx` | Tus datos y los accesos |
 | `pantallas/AjustesVista.tsx` | Aspecto, alarma, entrenamiento, recordatorios y copia |
 | `componentes/Mensajes.tsx` | Avisos cortos y preguntas de confirmación |

@@ -6,7 +6,7 @@ La parte más importante. Anotas cada serie con un toque; el peso ya viene puest
 ## Cómo funciona
 | Archivo | Qué hace |
 |---|---|
-| `dominio/entrenos.ts` | Reglas: mejor serie, récords, kilos, discos, rachas |
+| `dominio/entrenos.ts` | Reglas: mejor serie, kilos, discos, rachas |
 | `datos/entrenar.ts` | Todo lo que guarda durante un entrenamiento |
 | `estado/descanso.ts` | El cronómetro del descanso |
 | `estado/sonidos.ts` | Los cinco sonidos de la alarma |
@@ -19,7 +19,7 @@ Recorrido: empezar → se crean las series con los pesos de la última vez → a
 
 **El cronómetro no cuenta segundos.** Guarda a qué hora termina y resta la hora actual. Android puede dormir la app; al volver, el tiempo sigue siendo exacto. La alarma la lleva Android (ver [13](13-alarma-y-widgets.md)), por eso suena con la pantalla apagada.
 
-**Los récords no se guardan, se calculan.** Si corriges una serie antigua, el récord se corrige solo. Es tu serie más pesada de verdad, no una estimación. La primera vez que haces un ejercicio no cuenta como récord.
+**Los récords en serie no se guardan, se calculan** (ver [14](14-records-y-orden.md)). Si corriges una serie antigua, el récord se corrige solo. Es tu serie más pesada de verdad, no una estimación. La primera vez que haces un ejercicio no cuenta como récord.
 
 **Discos por lado:** en ejercicios con barra, (peso − barra) ÷ 2. El peso de tu barra se elige en Ajustes.
 

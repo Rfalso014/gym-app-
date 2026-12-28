@@ -5,11 +5,10 @@ import { Barra } from '../componentes/Grafica'
 import { Hoja } from '../componentes/Hoja'
 import { avisar, avisarError, confirmar } from '../componentes/Mensajes'
 import { Pantalla } from '../componentes/Pantalla'
-import { Boton, BotonIcono, CampoNumero, Fichas, Titulo } from '../componentes/ui'
+import { Boton, BotonIcono, CampoNumero, Fichas, Pestanas, Titulo } from '../componentes/ui'
 import { bd, nuevoId } from '../datos/bd'
 import { leerDatos, revisarObjetivos } from '../datos/entrenar'
 import { useEjercicios } from '../datos/usar'
-import { diasEntrenados, mejorRacha, rachaSemanas } from '../dominio/entrenos'
 import { cuando } from '../dominio/fechas'
 import { avance, type Datos, describirObjetivo, insignias, retos, valorActual } from '../dominio/logros'
 import { num } from '../dominio/numeros'
@@ -19,7 +18,7 @@ type Tipo = Objetivo['tipo']
 const TIPOS: { valor: Tipo; texto: string; maximo: number; ayuda?: string }[] = [
   { valor: 'peso', texto: 'Peso corporal', maximo: 400, ayuda: 'Sirve para subir o para bajar. Para ganar músculo, acompáñalo con tus medidas.' },
   { valor: 'medida', texto: 'Una medida', maximo: 300, ayuda: 'Sirve para subir o para bajar.' },
-  { valor: 'fuerza', texto: 'Fuerza', maximo: 1000 },
+  { valor: 'fuerza', texto: 'Fuerza', maximo: 1000, ayuda: 'Cuenta tu serie más pesada. Los máximos de una vez van aparte.' },
   { valor: 'volumen', texto: 'Kilos por semana', maximo: 1_000_000, ayuda: 'La suma de peso por repeticiones de todas tus series de la semana.' },
   { valor: 'frecuencia', texto: 'Días por semana', maximo: 7 },
   { valor: 'pasos', texto: 'Pasos en un día', maximo: 200_000 },
@@ -34,13 +33,14 @@ export function Objetivos() {
   const d = useLiveQuery(leerDatos)
   const objetivos = useLiveQuery(async () => (await bd.objetivos.toArray()).sort((a, b) => (a.logrado ?? 0) - (b.logrado ?? 0) || b.creado - a.creado)) ?? []
   const [creando, setCreando] = useState(false)
+  const [parte, setParte] = useState<'Metas y retos' | 'Insignias'>('Metas y retos')
   if (!d) return null
-  const dias = diasEntrenados(d.sesiones)
-  const racha = rachaSemanas(dias, d.ajustes.metaSemanal, hoy)
-  const mejor = mejorRacha(dias, d.ajustes.metaSemanal)
+  const premios = insignias(d).sort((a, b) => b.tiene / b.hace - a.tiene / a.hace) // primero las conseguidas; después, las que tienes más cerca
 
   return (
     <Pantalla titulo="Metas" acciones={<BotonIcono etiqueta="Crear meta" className="bg-verde" onClick={() => setCreando(true)}><Plus size={26} aria-hidden /></BotonIcono>}>
+      <Pestanas opciones={['Metas y retos', 'Insignias'] as const} elegida={parte} alElegir={setParte} />
+      {parte === 'Metas y retos' ? <>
       <section className="flex flex-col gap-3">
         {objetivos.length === 0 && <p className="rounded-[22px] bg-carta p-4.5 leading-relaxed text-gris"><strong className="block text-lg font-semibold text-tinta">Ponte una meta</strong>Tu peso, tu cintura, los kilos de un ejercicio… Aquí verás cuánto te falta.</p>}
         {objetivos.map((o, i) => {
@@ -64,23 +64,21 @@ export function Objetivos() {
         })}
         <Boton onClick={() => setCreando(true)}><Plus size={20} aria-hidden />Crear una meta</Boton>
       </section>
-      <section className="rounded-[22px] bg-arena p-5">
-        <p className="text-[34px] leading-tight font-semibold">{racha} {racha === 1 ? 'semana' : 'semanas'}</p>
-        <p>seguidas entrenando {d.ajustes.metaSemanal} {d.ajustes.metaSemanal === 1 ? 'día' : 'días'} o más{mejor > racha ? `. Tu mejor racha: ${mejor}` : ''}</p>
-      </section>
       <section className="flex flex-col gap-3.5">
         <Titulo>Retos de esta semana</Titulo>
         {retos(d, hoy).map((r) => <div key={r.id} className="flex flex-col gap-1.5"><div className="flex items-baseline justify-between gap-3"><strong className="font-semibold">{r.titulo}</strong><span className="shrink-0 text-sm text-gris">{r.texto}</span></div><Barra parte={r.parte} nombre={r.titulo} /></div>)}
       </section>
+      </> : (
       <section className="flex flex-col gap-3">
-        <Titulo>Insignias</Titulo>
+        <Titulo>{`${premios.filter((i) => i.tiene >= i.hace).length} de ${premios.length} conseguidas`}</Titulo>
         <ul className="grid grid-cols-2 gap-2.5">
-          {insignias(d).map((i) => {
+          {premios.map((i) => {
             const si = i.tiene >= i.hace
             return <li key={i.id} className={`flex flex-col gap-2 rounded-[22px] p-4 ${si ? 'bg-verde' : 'bg-carta'}`}><span className={`grid size-11 place-items-center rounded-full ${si ? 'bg-acento text-sobre' : 'bg-fondo text-gris'}`}>{si ? <Award size={24} aria-label="Conseguida" /> : <Lock size={19} aria-label="Pendiente" />}</span><strong className="leading-tight font-semibold">{i.nombre}</strong><span className="text-sm leading-snug text-gris">{i.texto}</span>{!si && <span className="mt-auto text-sm font-semibold">{num(i.tiene, 0)} de {num(i.hace)}</span>}</li>
           })}
         </ul>
       </section>
+      )}
       {creando && <Crear datos={d} alCerrar={() => setCreando(false)} />}
     </Pantalla>
   )

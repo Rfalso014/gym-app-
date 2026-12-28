@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Plus, Trash2, Trophy } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { Animal } from '../componentes/Animal'
@@ -10,13 +10,16 @@ import { ListaEjercicios } from '../componentes/ListaEjercicios'
 import { avisar, avisarError, confirmar } from '../componentes/Mensajes'
 import { Montes } from '../componentes/Montes'
 import { Pantalla } from '../componentes/Pantalla'
+import { TarjetaLogro, TarjetaMaximo } from '../componentes/TarjetaLogro'
 import { Boton, BotonIcono } from '../componentes/ui'
 import { bd } from '../datos/bd'
-import { añadirEjercicio, añadirSerie, borrarSesion, quitarEjercicio, quitarSerie, recordsDeSesion } from '../datos/entrenar'
+import { añadirEjercicio, añadirSerie, borrarSesion, quitarEjercicio, quitarSerie } from '../datos/entrenar'
+import { logrosDeSesion } from '../datos/records'
 import { useAjustes, useEjercicios } from '../datos/usar'
 import { textoSerie, volumen } from '../dominio/entrenos'
 import { fechaLarga } from '../dominio/fechas'
 import { num } from '../dominio/numeros'
+import { resumirLogros, subidasDeMaximo } from '../dominio/records'
 import type { Serie } from '../dominio/tipos'
 
 /** Un entrenamiento terminado: se consulta y se corrige. */
@@ -30,11 +33,11 @@ export function SesionVista() {
   const [añadiendo, setAñadiendo] = useState(false)
   const datos = useLiveQuery(async () => {
     const sesion = await bd.sesiones.get(id)
-    return sesion ? { sesion, series: (await bd.series.where('sesionId').equals(id).toArray()).sort((a, b) => a.numero - b.numero), records: await recordsDeSesion(id) } : null
+    return sesion ? { sesion, series: (await bd.series.where('sesionId').equals(id).toArray()).sort((a, b) => a.numero - b.numero), logros: resumirLogros(await logrosDeSesion(id)), maximos: subidasDeMaximo(await bd.maximos.toArray()).flatMap(({ maximo, antes }) => (antes && maximo.fecha >= sesion.inicio && maximo.fecha <= (sesion.fin ?? 0) ? [{ maximo, antes }] : [])) } : null
   }, [id])
   if (datos === undefined) return null
   if (datos === null) return <Navigate to="/calendario" replace />
-  const { sesion, series, records } = datos
+  const { sesion, series, logros, maximos } = datos
   if (!sesion.fin) return <Navigate to="/entrenar" replace />
   const kilos = volumen(series, (x) => ver(x).tipo)
   const resumen = [[String(series.length), series.length === 1 ? 'serie hecha' : 'series hechas', 'bg-azul'], [num(kilos, 0), 'kilos levantados', 'bg-arena']]
@@ -55,9 +58,10 @@ export function SesionVista() {
         </>
       )}
       <dl className="flex gap-3">{resumen.map(([v, t, color]) => <div key={t} className={`flex flex-1 flex-col-reverse rounded-[22px] p-4 ${color}`}><dt className="text-sm">{t}</dt><dd className="text-[30px] leading-tight font-semibold tabular-nums">{v}</dd></div>)}</dl>
-      {records.length > 0 && (
-        <section className="flex flex-col gap-2.5">
-          {records.map((r) => <p key={r.id} className="salta flex items-center gap-3.5 rounded-[22px] bg-acento p-4 text-sobre"><Trophy size={30} className="shrink-0" aria-hidden /><span><strong className="block font-semibold">Nuevo récord: {textoSerie(r, ver(r.ejercicioId).tipo)}</strong><span className="text-[15px]">{ver(r.ejercicioId).nombre}</span></span></p>)}
+      {logros.length + maximos.length > 0 && (
+        <section aria-label="Lo que has superado" className="flex flex-col gap-2.5">
+          {maximos.map((m) => <TarjetaMaximo key={m.maximo.id} {...m} fecha={m.maximo.fecha} nombre={ver(m.maximo.ejercicioId).nombre} />)}
+          {logros.map((l) => <TarjetaLogro key={l.serie.id} fecha={sesion.inicio} logro={l} ejercicio={ver(l.serie.ejercicioId)} />)}
         </section>
       )}
       {sesion.ejercicios.map((e) => {

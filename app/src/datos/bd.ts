@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import { AJUSTES_INICIALES, type Ajustes, type Ejercicio, type Foto, type Medida, type Objetivo, type Pasos, type Rutina, type Serie, type Sesion } from '../dominio/tipos'
+import { AJUSTES_INICIALES, type Ajustes, type Ejercicio, type Foto, type Maximo, type Medida, type Objetivo, type Pasos, type Rutina, type Serie, type Sesion } from '../dominio/tipos'
 
 /** La base de datos del teléfono. Cada propiedad es una tabla. */
 class BaseDeDatos extends Dexie {
@@ -12,6 +12,7 @@ class BaseDeDatos extends Dexie {
   pasos!: EntityTable<Pasos, 'dia'>
   objetivos!: EntityTable<Objetivo, 'id'>
   ajustes!: EntityTable<Ajustes, 'id'>
+  maximos!: EntityTable<Maximo, 'id'>
 
   constructor() {
     super('mi-gimnasio')
@@ -28,6 +29,8 @@ class BaseDeDatos extends Dexie {
       objetivos: 'id',
       ajustes: 'id',
     })
+    // 1.7.0: tabla nueva. Dexie la añade al abrir la app y deja las demás como están.
+    this.version(2).stores({ maximos: 'id, ejercicioId, fecha' })
   }
 }
 
