@@ -2,6 +2,7 @@ import { CalendarDays, Footprints, Moon, Smartphone, Sun, Target } from 'lucide-
 import { useEffect, useRef, useState } from 'react'
 import { TarjetaVersion } from '../componentes/Actualizacion'
 import { ElegirDias, ElegirSonido } from '../componentes/Elegir'
+import { ElegirColor } from '../componentes/ElegirColor'
 import { FilaEnlace } from '../componentes/Enlaces'
 import { avisar, avisarError, confirmar } from '../componentes/Mensajes'
 import { Pantalla } from '../componentes/Pantalla'
@@ -33,6 +34,7 @@ export function AjustesVista() {
         </div>
         <p className="text-sm text-gris">«Automático» usa el mismo aspecto que tu teléfono.</p>
       </section>
+      <ElegirColor ajustes={a} />
       <section className="flex flex-col gap-3">
         <Titulo>Alarma del descanso</Titulo>
         <ElegirSonido elegido={a.sonidoAlarma} />

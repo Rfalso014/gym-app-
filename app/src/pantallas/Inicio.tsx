@@ -7,6 +7,7 @@ import { Animal } from '../componentes/Animal'
 import { Avatar } from '../componentes/Avatar'
 import { FilaEnlace } from '../componentes/Enlaces'
 import { Barra } from '../componentes/Grafica'
+import { Llama } from '../componentes/Llama'
 import { avisarError } from '../componentes/Mensajes'
 import { Montes } from '../componentes/Montes'
 import { Boton, Titulo } from '../componentes/ui'
@@ -83,7 +84,7 @@ export function Inicio() {
               return (
                 <li key={i} aria-current={esHoy ? 'date' : undefined} aria-label={`${fechaLarga(dia)}${hecho ? ', entrenado' : ''}`} className="flex flex-col items-center gap-1.5">
                   <span className="text-[13px] text-gris">{INICIALES[i]}</span>
-                  <span className={`grid h-11 w-10 place-items-center rounded-[14px] font-semibold ${hecho ? 'bg-acento text-sobre' : esHoy ? 'ring-2 ring-acento ring-inset' : 'bg-carta'}`}>{dia.getDate()}</span>
+                  <span className={`relative grid h-11 w-10 place-items-center rounded-[14px] font-semibold ${hecho ? 'text-white' : esHoy ? 'ring-2 ring-acento ring-inset' : 'bg-carta'}`}>{hecho && <Llama className="absolute inset-0 mx-auto h-11" />}<span className={hecho ? 'relative mt-3 text-[15px] leading-none' : ''}>{dia.getDate()}</span></span>
                 </li>
               )
             })}

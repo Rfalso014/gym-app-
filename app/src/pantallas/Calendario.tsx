@@ -3,13 +3,16 @@ import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Hoja } from '../componentes/Hoja'
+import { Llama } from '../componentes/Llama'
 import { avisarError } from '../componentes/Mensajes'
+import { Racha } from '../componentes/Racha'
 import { ResumenDia } from '../componentes/ResumenDia'
 import { Pantalla } from '../componentes/Pantalla'
 import { Boton, BotonIcono } from '../componentes/ui'
 import { bd } from '../datos/bd'
 import { anotarPasado } from '../datos/entrenar'
-import { diasEntrenados, rutinasDelDia } from '../dominio/entrenos'
+import { useAjustes } from '../datos/usar'
+import { diasEntrenados, entrenosEnSemana, rutinasDelDia } from '../dominio/entrenos'
 import { casillasDelMes, claveDia, fechaLarga, INICIALES, mismoDia, nombreDelMes, sumarDias } from '../dominio/fechas'
 
 export function Calendario() {
@@ -24,33 +27,39 @@ export function Calendario() {
   const mover = (meses: number) => setVisto(new Date(anio, mes + meses, 1))
 
   const rutinas = useLiveQuery(() => bd.rutinas.toArray()) ?? []
-  // Solo se leen los entrenamientos del mes visible: con años de historial seguirá siendo rápido
-  const sesiones = useLiveQuery(() => bd.sesiones.where('inicio').between(new Date(anio, mes, 1).getTime(), new Date(anio, mes + 1, 1).getTime(), true, false).filter((s) => s.fin !== undefined).toArray(), [anio, mes]) ?? []
+  // Hacen falta todos: la racha mira semanas anteriores al mes visible
+  const sesiones = useLiveQuery(() => bd.sesiones.filter((s) => s.fin !== undefined).toArray())
+  const meta = useAjustes().metaSemanal
   const inicioDia = new Date(elegido.getFullYear(), elegido.getMonth(), elegido.getDate())
   const delDia = useLiveQuery(() => bd.sesiones.where('inicio').between(inicioDia.getTime(), sumarDias(inicioDia, 1).getTime(), true, false).filter((s) => s.fin !== undefined).toArray(), [inicioDia.getTime()]) ?? []
-  const hechos = diasEntrenados(sesiones)
+  const hechos = diasEntrenados(sesiones ?? [])
+  const casillas = casillasDelMes(anio, mes)
+  const delMes = casillas.filter((d) => d && hechos.has(claveDia(d))).length
+  // Una fila por semana, para poder pintar las que cumplen tu meta
+  const filas = Array.from({ length: Math.ceil(casillas.length / 7) }, (_, i) => casillas.slice(i * 7, i * 7 + 7))
   const futuro = (d: Date) => claveDia(d) >= claveDia(hoy)
   const previstas = futuro(elegido) ? rutinasDelDia(rutinas, elegido) : []
 
   return (
-    <Pantalla titulo={nombreDelMes(anio, mes)} subtitulo={`${anio}, ${hechos.size === 1 ? '1 día entrenado' : `${hechos.size} días entrenados`}`} volver acciones={
+    <Pantalla titulo={nombreDelMes(anio, mes)} subtitulo={`${anio}, ${delMes === 1 ? '1 día entrenado' : `${delMes} días entrenados`}`} volver acciones={
       <div className="-mr-2 flex">
         <BotonIcono etiqueta="Mes anterior" onClick={() => mover(-1)}><ChevronLeft size={25} aria-hidden /></BotonIcono>
         <BotonIcono etiqueta="Mes siguiente" onClick={() => mover(1)}><ChevronRight size={25} aria-hidden /></BotonIcono>
       </div>
     }>
+      {sesiones && <Racha dias={hechos} meta={meta} hoy={hoy} />}
       <section className="rounded-[22px] bg-carta px-2 py-3.5">
         <div aria-hidden className="grid grid-cols-7 pb-2 text-center text-[13px] text-gris">{INICIALES.map((letra) => <span key={letra}>{letra}</span>)}</div>
-        <div className="grid grid-cols-7 justify-items-center gap-y-1">
-          {casillasDelMes(anio, mes).map((dia, i) => {
+        <div className="flex flex-col gap-1">
+          {filas.map((fila, n) => <div key={n} className={`grid grid-cols-7 justify-items-center rounded-[18px] py-0.5 ${entrenosEnSemana(hechos, fila.find((d) => d)!) >= meta ? 'bg-fuego' : ''}`}>{fila.map((dia, i) => {
             if (!dia) return <span key={i} />
             const hecho = hechos.has(claveDia(dia))
             const previsto = !hecho && futuro(dia) && rutinasDelDia(rutinas, dia).length > 0
-            const color = hecho ? 'bg-acento font-semibold text-sobre' : previsto ? 'font-semibold text-acento ring-2 ring-acento ring-inset' : mismoDia(dia, hoy) ? 'bg-fondo font-semibold' : ''
-            return <button key={i} type="button" aria-label={`${fechaLarga(dia)}, ${hecho ? 'entrenado' : previsto ? 'previsto' : 'sin entrenamiento'}`} aria-pressed={mismoDia(dia, elegido)} onClick={() => setElegido(dia)} className={`grid size-11 place-items-center rounded-full ${color} ${mismoDia(dia, elegido) ? 'outline-3 outline-offset-1 outline-musculo' : ''}`}>{dia.getDate()}</button>
-          })}
+            const color = hecho ? 'font-semibold text-white' : previsto ? 'font-semibold text-acento ring-2 ring-acento ring-inset' : mismoDia(dia, hoy) ? 'bg-fondo font-semibold' : ''
+            return <button key={i} type="button" aria-label={`${fechaLarga(dia)}, ${hecho ? 'entrenado' : previsto ? 'previsto' : 'sin entrenamiento'}`} aria-pressed={mismoDia(dia, elegido)} onClick={() => setElegido(dia)} className={`relative grid size-11 place-items-center rounded-full ${color} ${mismoDia(dia, elegido) ? 'outline-2 outline-tinta' : ''}`}>{hecho && <Llama className="absolute inset-x-0 bottom-0 mx-auto h-11" />}<span className={hecho ? 'relative mt-3 text-[15px] leading-none' : ''}>{dia.getDate()}</span></button>
+          })}</div>)}
         </div>
-        <p className="flex justify-center gap-5 pt-3 text-[13px] text-gris"><span className="flex items-center gap-1.5"><i className="size-3 rounded-full bg-acento" />Entrenado</span><span className="flex items-center gap-1.5"><i className="size-3 rounded-full ring-2 ring-acento ring-inset" />Previsto</span></p>
+        <p className="flex flex-wrap justify-center gap-x-4 gap-y-1 pt-3 text-[13px] text-gris"><span className="flex items-center gap-1"><Llama className="h-4.5" />Entrenado</span><span className="flex items-center gap-1.5"><i className="h-3 w-5 rounded-full bg-fuego" />Meta cumplida</span><span className="flex items-center gap-1.5"><i className="size-3 rounded-full ring-2 ring-acento ring-inset" />Previsto</span></p>
       </section>
 
       <section className="flex flex-col gap-2.5">

@@ -67,11 +67,11 @@ test('modo oscuro: se elige, se recuerda y sigue al teléfono en automático', a
   await page.goto('/ajustes')
   expect(await fondo(page)).toBe('rgb(255, 255, 255)')
   await page.getByRole('button', { name: 'Oscuro' }).click()
-  await expect.poll(() => fondo(page)).toBe('rgb(15, 23, 18)')
+  await expect.poll(() => fondo(page)).toMatch(/^oklch\(0\.165/)
   for (const [ruta, n] of [['/', 'inicio'], ['/rutinas', 'rutinas'], ['/ejercicios/sentadilla', 'ficha'], ['/objetivos', 'metas'], ['/perfil', 'perfil'], ['/pasos', 'pasos'], ['/ajustes', 'ajustes']] as const) {
     await page.goto(ruta)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    expect(await fondo(page)).toBe('rgb(15, 23, 18)')
+    expect(await fondo(page)).toMatch(/^oklch\(0\.165/)
     await page.waitForTimeout(500)
     await foto(page, `oscuro-${n}`)
   }
@@ -86,7 +86,7 @@ test('modo oscuro: se elige, se recuerda y sigue al teléfono en automático', a
   await page.getByRole('button', { name: 'Automático' }).click()
   await expect.poll(() => fondo(page)).toBe('rgb(255, 255, 255)')
   await page.emulateMedia({ colorScheme: 'dark' })
-  await expect.poll(() => fondo(page)).toBe('rgb(15, 23, 18)')
+  await expect.poll(() => fondo(page)).toMatch(/^oklch\(0\.165/)
 })
 
 test('el sonido de la alarma se oye al elegirlo y al acabar el descanso', async ({ page }) => {
@@ -117,4 +117,20 @@ test('el sonido de la alarma se oye al elegirlo y al acabar el descanso', async 
   await expect(page.getByText('¡A por otra!')).toBeVisible({ timeout: 20_000 })
   await expect.poll(sonados).toBe(1)
   expect(pedidos).toEqual(['gong.wav', 'gong.wav'])
+})
+
+test('el color de la app se elige y se recuerda, y las tarjetas vivas siguen siendo legibles', async ({ page }) => {
+  await sinBienvenida(page)
+  await page.goto('/ajustes')
+  const tono = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--tono'))
+  expect(await tono()).toBe('158')
+  await page.getByRole('button', { name: 'Violeta' }).click()
+  await expect.poll(tono).toBe('300')
+  await page.getByRole('slider', { name: 'O desliza hasta el que quieras' }).fill('200')
+  await expect.poll(tono).toBe('200')
+  await page.reload()
+  expect(await tono()).toBe('200')
+  await page.getByRole('button', { name: 'Oscuro' }).click()
+  await page.getByRole('button', { name: 'Vivas' }).click()
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.tarjetas)).toBe('vivas')
 })

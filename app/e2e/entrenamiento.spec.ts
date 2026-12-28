@@ -119,6 +119,10 @@ test('crear una rutina, entrenar, terminar, corregir y volver a entrenar', async
   await foto(page, 'progreso-datos')
   await page.goto('/calendario')
   await expect(page.getByText('2 días entrenados')).toBeVisible()
+  // Meta: 3 días por semana. Aún no hay racha, y dice cuánto falta
+  const racha = page.getByRole('region', { name: 'Tu racha' })
+  await expect(racha.getByText('Enciende tu racha')).toBeVisible()
+  await expect(racha.getByText(/^Te faltan? \d días? esta semana para encenderla$/)).toBeVisible()
   // El día elegido enseña cada ejercicio con sus series, y los pasos
   const entreno = page.getByRole('region', { name: 'Pecho y tríceps' })
   await expect(entreno.getByRole('list', { name: 'Series de Press de banca' })).toHaveText('37,5 kg × 10')

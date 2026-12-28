@@ -4,21 +4,25 @@ import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import type { Ajustes } from '../dominio/tipos'
 import { enAndroid } from '../nativo/telefono'
 
-const CLAVE = 'tema'
 const sistemaOscuro = matchMedia('(prefers-color-scheme: dark)')
 
 function aplicar() {
-  const elegido = localStorage.getItem(CLAVE) ?? 'sistema'
+  const elegido = localStorage.getItem('tema') ?? 'sistema'
   const oscuro = elegido === 'oscuro' || (elegido === 'sistema' && sistemaOscuro.matches)
-  document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro'
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#0f1712' : '#ffffff')
+  const raiz = document.documentElement
+  raiz.dataset.tema = oscuro ? 'oscuro' : 'claro'
+  raiz.dataset.tarjetas = localStorage.getItem('tarjetas') ?? 'suaves'
+  raiz.style.setProperty('--tono', localStorage.getItem('tono') ?? '158') // tema.css calcula todos los colores con este número
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#0c0f0d' : '#ffffff')
   // «Dark» = hora y batería en claro, para leerlas sobre un fondo oscuro
   if (enAndroid) void SystemBars.setStyle({ style: oscuro ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(console.warn)
 }
 
-export function ponerTema(tema: Ajustes['tema']) {
-  if (localStorage.getItem(CLAVE) === tema) return
-  localStorage.setItem(CLAVE, tema)
+export function ponerTema(a: Pick<Ajustes, 'tema' | 'tono' | 'tarjetas'>) {
+  const nuevo = { tema: a.tema, tono: String(a.tono), tarjetas: a.tarjetas }
+  const cambios = Object.entries(nuevo).filter(([clave, valor]) => localStorage.getItem(clave) !== valor)
+  if (!cambios.length) return
+  for (const [clave, valor] of cambios) localStorage.setItem(clave, valor)
   aplicar()
 }
 

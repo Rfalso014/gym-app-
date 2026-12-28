@@ -28,7 +28,23 @@ Colores nuevos, tarjetas grandes, un animal que te acompaña y una bienvenida la
 
 Pruebas automáticas: `tests/novedades.test.ts` y `e2e/bienvenida.spec.ts`.
 
+## El logo
+Es el lobo. `node scripts/logo.mjs` crea de una vez el icono, la versión de una tinta y el de los avisos. Para cambiarlo, edita los puntos en ese archivo, no los XML.
+
+## El color lo eliges tú
+En Ajustes → Color de la app hay ocho colores y una barra para elegir cualquier otro. También puedes elegir si las tarjetas del modo oscuro son suaves o vivas.
+
+1. `ElegirColor.tsx` guarda un número, el tono (de 0 a 359).
+2. `estado/tema.ts` lo pone en la página como `--tono`.
+3. `tema.css` calcula con él todos los colores. No hay una lista de colores para cada opción.
+
+Los músculos siempre van en naranja, elijas lo que elijas: así ese color significa siempre lo mismo.
+
+**Error común**: usar `hsl` para esto. Con `hsl`, un amarillo y un azul con la misma «luz» no se ven igual de claros, y algunos textos dejarían de leerse.
+
 ## 📚 Glosario de Aprendizaje
+- **oklch**: una forma de escribir colores con claridad, intensidad y tono, pensada según cómo ve el ojo. Al cambiar solo el tono, el texto se sigue leyendo.
+- **Variable CSS**: un nombre que guarda un valor, como `--tono`. Si cambia, cambia todo lo que la usa.
 - **Variable de CSS**: un color con nombre, como `--acento`. Es una etiqueta: cambias el color una vez y cambia donde se use.
 - **Valor por defecto**: el que se usa si nadie eligió otro.
 - **Plantilla**: un modelo ya hecho que puedes cambiar.

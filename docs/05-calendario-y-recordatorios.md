@@ -32,7 +32,15 @@ Mover un entrenamiento a otro día. Un color por rutina.
 ## Todo lo de un día (desde la 1.4.0)
 `ResumenDia.tsx` junta lo que guardaste ese día: cada ejercicio con sus series, notas y récords, y además pasos, medidas y fotos. Si no hay medición de pasos dice «Sin datos de pasos», nunca 0.
 
+## Fuego y racha
+- Cada día entrenado se marca con una llama (`Llama.tsx`), también en «Tu semana» de Inicio. La llama siempre es naranja, elijas el color que elijas.
+- **La racha cuenta semanas, no días**: descansar es parte de entrenar y no debe romperla. Sube cuando cumples tus días por semana (Ajustes → Días por semana).
+- La semana en curso suma cuando cumples la meta, pero no rompe la racha si aún no la cumpliste.
+- Las semanas cumplidas llevan un fondo naranja en el calendario.
+- **Ojo**: si cambias tu meta, la racha se recalcula con la meta nueva.
+
 ## 📚 Glosario de Aprendizaje
+- **Dato derivado**: un dato que se calcula a partir de otros y no se guarda. La racha sale de tus entrenamientos: si corriges uno, se corrige sola.
 - **Consulta por rango**: pedir a la base de datos solo lo que está entre dos fechas, en vez de leerlo todo y descartar.
 - **Consulta**: una pregunta a la base de datos: «dame los entrenamientos de diciembre».
 - **Rango**: desde un punto hasta otro. Aquí, desde el día 1 hasta el 1 del mes siguiente.

@@ -131,6 +131,9 @@ export const esquemaAjustes = z.object({
   sensorPasos: z.boolean(),
   ultimaCopia: fecha.optional(),
   tema: z.enum(['sistema', 'claro', 'oscuro']).default('sistema'),
+  /** Color de la app: de 0 a 359, una vuelta por todos los colores */
+  tono: z.number().int().min(0).max(359).default(158),
+  tarjetas: z.enum(['suaves', 'vivas']).default('suaves'),
   animal: z.enum(ANIMALES).default('Lobo'),
   sonidoAlarma: z.enum(SONIDOS).default('Campana'),
   /** Ya se vio la bienvenida */
@@ -141,7 +144,7 @@ export type Ajustes = z.infer<typeof esquemaAjustes>
 export const AJUSTES_INICIALES: Ajustes = {
   id: 'ajustes', nombre: '', proposito: '', metaSemanal: 3, metaPasos: 8000, barra: 20, descanso: 90, sonido: true, vibracion: true,
   pantallaEncendida: true, recordatorios: false, horaRecordatorio: '18:00', sensorPasos: false,
-  tema: 'sistema', animal: 'Lobo', sonidoAlarma: 'Campana', bienvenida: false,
+  tema: 'sistema', tono: 158, tarjetas: 'suaves', animal: 'Lobo', sonidoAlarma: 'Campana', bienvenida: false,
 }
 
 /** Imagen guardada: «progreso», «perfil» o la foto que pones a un ejercicio. */

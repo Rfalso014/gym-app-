@@ -31,8 +31,8 @@ import { SesionVista } from './pantallas/SesionVista'
 
 /** Aplica el aspecto guardado, también después de restaurar una copia. */
 function useTema() {
-  const tema = useLiveQuery(leerAjustes)?.tema
-  useEffect(() => { if (tema) ponerTema(tema) }, [tema])
+  const a = useLiveQuery(leerAjustes)
+  useEffect(() => { if (a) ponerTema(a) }, [a])
 }
 
 /** Qué pantalla corresponde a cada dirección. */
