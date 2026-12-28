@@ -43,6 +43,11 @@ final class Version {
         }
     }
 
+    /** La app de prueba tiene otro identificador: ver «applicationIdSuffix» en build.gradle. */
+    static boolean esDePrueba(String paquete) {
+        return paquete.endsWith(".prueba");
+    }
+
     boolean esMasNuevaQue(long instalada) {
         return codigo > instalada;
     }

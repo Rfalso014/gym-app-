@@ -43,6 +43,7 @@ El número debe subir siempre. GitHub puede tardar unos 5 minutos en entregar el
 Pruebas automáticas: `e2e/actualizacion.spec.ts` y `ActualizadorTest.java`.
 
 ## Errores comunes
+- **La app «Gimnasio prueba» no busca versiones**: es otra app para Android, con otro identificador. Se actualiza instalando su APK a mano.
 - **Perder la carpeta `gimnasio-firma`**: no se podrá volver a actualizar. Guarda una copia fuera de esta PC.
 - **Cambiar el nombre del repositorio**: las apps ya instaladas buscan en la dirección antigua.
 

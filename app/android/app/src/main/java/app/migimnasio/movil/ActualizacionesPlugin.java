@@ -24,6 +24,11 @@ public class ActualizacionesPlugin extends Plugin {
 
     @PluginMethod
     public void revisar(PluginCall call) {
+        // GitHub publica la app normal: Android no la dejaría instalar encima de la de prueba
+        if (Version.esDePrueba(getContext().getPackageName())) {
+            call.reject("Esta es la app de prueba. Se actualiza a mano.");
+            return;
+        }
         // Internet nunca se usa en el hilo principal: congelaría la pantalla
         new Thread(() -> {
             try {

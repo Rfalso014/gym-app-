@@ -21,6 +21,12 @@ public class ActualizadorTest {
     }
 
     @Test
+    public void laAppDePruebaNoBuscaVersiones() {
+        assertTrue(Version.esDePrueba("app.migimnasio.movil.prueba"));
+        assertFalse(Version.esDePrueba("app.migimnasio.movil"));
+    }
+
+    @Test
     public void laDescargaAvisaDelAvanceYNotaSiSeCorta() throws Exception {
         byte[] datos = new byte[200_000];
         List<Integer> avance = new ArrayList<>();
