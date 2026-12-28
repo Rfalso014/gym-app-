@@ -4,18 +4,17 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Hoja } from '../componentes/Hoja'
 import { avisarError } from '../componentes/Mensajes'
+import { ResumenDia } from '../componentes/ResumenDia'
 import { Pantalla } from '../componentes/Pantalla'
 import { Boton, BotonIcono } from '../componentes/ui'
 import { bd } from '../datos/bd'
 import { anotarPasado } from '../datos/entrenar'
-import { useEjercicios } from '../datos/usar'
 import { diasEntrenados, rutinasDelDia } from '../dominio/entrenos'
 import { casillasDelMes, claveDia, fechaLarga, INICIALES, mismoDia, nombreDelMes, sumarDias } from '../dominio/fechas'
 
 export function Calendario() {
   const hoy = new Date()
   const navegar = useNavigate()
-  const { ver } = useEjercicios()
   // El primer día del mes que se está viendo. Al cambiarlo, React vuelve a dibujar el calendario.
   const [visto, setVisto] = useState(() => new Date(hoy.getFullYear(), hoy.getMonth(), 1))
   const [elegido, setElegido] = useState(hoy)
@@ -55,15 +54,10 @@ export function Calendario() {
       </section>
 
       <section className="flex flex-col gap-2.5">
-        <h2 className="text-lg font-semibold">{fechaLarga(elegido)}</h2>
-        {delDia.map((s) => (
-          <button key={s.id} type="button" onClick={() => void navegar(`/sesiones/${s.id}`)} className="pulsable flex items-center gap-3 rounded-[22px] bg-carta p-4 text-left">
-            <span className="min-w-0 flex-1"><strong className="block text-[17px] font-semibold">{s.nombre}</strong><span className="text-[15px] text-gris">{s.ejercicios.map((e) => ver(e.ejercicioId).nombre).join(', ')}</span></span>
-            <ChevronRight size={22} className="shrink-0 text-gris" aria-hidden />
-          </button>
-        ))}
+        <h2 className="text-xl font-semibold">{fechaLarga(elegido)}</h2>
         {!delDia.length && previstas.map((r) => <button key={r.id} type="button" onClick={() => void navegar(`/rutinas/${r.id}`)} className="pulsable flex items-center gap-3 rounded-[20px] bg-carta p-4 text-left"><span className="flex-1"><strong className="block text-[17px] font-semibold">{r.nombre}</strong><span className="text-[15px] text-gris">Previsto</span></span><ChevronRight size={22} className="text-gris" aria-hidden /></button>)}
         {!delDia.length && !previstas.length && <p className="rounded-[18px] bg-carta p-4.5 text-gris">{futuro(elegido) ? 'Día de descanso.' : 'No entrenaste este día.'}</p>}
+        {claveDia(elegido) <= claveDia(hoy) && <ResumenDia key={claveDia(elegido)} dia={inicioDia} sesiones={delDia} />}
         {claveDia(elegido) <= claveDia(hoy) && <Boton estilo="borde" onClick={() => (rutinas.length ? setAnotando(true) : void navegar('/rutinas/nueva'))}><Plus size={20} aria-hidden />{rutinas.length ? 'Anotar un entrenamiento' : 'Crea una rutina para anotar'}</Boton>}
       </section>
 

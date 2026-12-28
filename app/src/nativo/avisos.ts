@@ -8,7 +8,7 @@ const RECORDATORIOS = [10, 11, 12, 13, 14, 15, 16] // uno por día de la semana,
 
 /** La alarma del descanso está en Java: ver android/.../AlarmaDescanso.java */
 const Alarma = registerPlugin<{
-  programar(o: { fin: number; despues: string; sonido: string; suena: boolean; vibra: boolean }): Promise<void>
+  programar(o: { fin: number; total: number; despues: string; sonido: string; suena: boolean; vibra: boolean }): Promise<void>
   cancelar(): Promise<void>
   estado(): Promise<EstadoAlarma>
   addListener(evento: 'cambio', f: () => void): Promise<unknown>
@@ -38,10 +38,10 @@ function enOrden<T>(orden: () => Promise<T>): Promise<T> {
 }
 
 /** Deja programada la alarma y muestra la cuenta atrás fuera de la app. Suena aunque la pantalla esté apagada. */
-export const programarDescanso = (fin: number, despues = '') => enOrden(async () => {
+export const programarDescanso = (fin: number, total: number, despues = '') => enOrden(async () => {
   if (!enAndroid || !(await permitirAvisos()) || fin <= Date.now()) return
   const { sonido, sonidoAlarma, vibracion } = await leerAjustes()
-  await Alarma.programar({ fin, despues, sonido: sonidoAlarma, suena: sonido, vibra: vibracion })
+  await Alarma.programar({ fin, total, despues, sonido: sonidoAlarma, suena: sonido, vibra: vibracion })
 })
 
 export const cancelarDescanso = () => enOrden(async () => { if (enAndroid) await Alarma.cancelar() })

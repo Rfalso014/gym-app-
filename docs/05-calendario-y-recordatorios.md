@@ -29,7 +29,11 @@ El calendario se abre desde Progreso o desde Perfil → Historial. Los recordato
 ## Mejoras posibles
 Mover un entrenamiento a otro día. Un color por rutina.
 
+## Todo lo de un día (desde la 1.4.0)
+`ResumenDia.tsx` junta lo que guardaste ese día: cada ejercicio con sus series, notas y récords, y además pasos, medidas y fotos. Si no hay medición de pasos dice «Sin datos de pasos», nunca 0.
+
 ## 📚 Glosario de Aprendizaje
+- **Consulta por rango**: pedir a la base de datos solo lo que está entre dos fechas, en vez de leerlo todo y descartar.
 - **Consulta**: una pregunta a la base de datos: «dame los entrenamientos de diciembre».
 - **Rango**: desde un punto hasta otro. Aquí, desde el día 1 hasta el 1 del mes siguiente.
 - **Permiso**: autorización que Android te pide antes de dejar que la app haga algo.

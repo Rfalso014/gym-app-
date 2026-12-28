@@ -42,7 +42,14 @@ Pruebas automáticas: `tests/entrenos.test.ts` y `e2e/entrenamiento.spec.ts`.
 ## Mejoras posibles
 Marcar series de calentamiento. Cambiar el volumen de la alarma desde la app.
 
+## Cambiar el peso (desde la 1.4.0)
+- **Antes de hacer la serie**: `cambiarPeso` cambia esa serie y las siguientes que traían el mismo peso. Si tu rutina es una pirámide (30, 35, 40 kg), las demás no se tocan. Para saberlo, cada serie guarda en `plan` el peso que traía.
+- **A mitad de la serie**: «Cambié de peso a mitad de la serie» añade otra parte, por ejemplo 35 kg × 6 + 30 kg × 4. Se guarda en `cambios`. Los kilos totales suman todas las partes y cada una cuenta por separado para el récord.
+- Los dos campos son opcionales: las copias de seguridad antiguas siguen valiendo.
+- `Discos.tsx` dibuja los discos que van en cada lado de la barra.
+
 ## 📚 Glosario de Aprendizaje
+- **Campo opcional**: un dato que puede faltar. Permite añadir cosas nuevas sin romper lo que ya estaba guardado.
 - **Volumen**: peso × repeticiones, sumado. 3 series de 10 con 20 kg son 600 kg.
 - **`setInterval`**: repite algo cada cierto tiempo. Es una alarma que suena una y otra vez.
 - **`localStorage`**: una nota pequeña que sobrevive al cerrar la app.

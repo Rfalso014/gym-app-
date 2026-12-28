@@ -64,11 +64,16 @@ export const esquemaSerie = z.object({
   numero: z.number().int().min(1),
   peso: kilos,
   reps: z.number().int().min(0).max(3600),
+  /** Si cambiaste de peso a mitad de la serie: lo que hiciste después, en orden */
+  cambios: z.array(z.object({ peso: kilos, reps: z.number().int().min(0).max(3600) })).max(5).optional(),
+  /** Peso que traía al empezar. Las series que traían el mismo cambian juntas. */
+  plan: kilos.optional(),
   objetivo: z.number().int().min(0).max(3600), // se copia de la rutina: cambiarla no altera el historial
   hecha: z.boolean(),
   fecha,
 })
 export type Serie = z.infer<typeof esquemaSerie>
+export type Parte = Pick<Serie, 'peso' | 'reps'>
 
 export const CAMPOS_MEDIDA = [
   ['pecho', 'Pecho'], ['cintura', 'Cintura'], ['cadera', 'Cadera'], ['brazo', 'Brazo'], ['muslo', 'Muslo'], ['pantorrilla', 'Pantorrilla'],

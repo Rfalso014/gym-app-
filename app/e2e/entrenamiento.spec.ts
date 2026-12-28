@@ -7,15 +7,16 @@ async function crearRutina(p: Page) {
   await p.goto('/rutinas/nueva')
   await p.getByLabel('Nombre').fill('Pecho y tríceps')
   await p.getByRole('button', { name: 'miércoles' }).click()
+  const campo = (n: string) => p.getByRole('textbox', { name: n, exact: true })
   for (const e of ['Press de banca', 'Plancha']) {
     await p.getByRole('button', { name: 'Añadir ejercicio' }).click()
     await p.getByLabel('Buscar ejercicio').fill(e)
     await p.getByRole('dialog').getByRole('button', { name: new RegExp(`^${e} (Pecho|Abdomen)`) }).first().click()
+    // El ejercicio recién añadido se abre solo para ajustarlo
+    if (e === 'Plancha') await campo('series').fill('1')
+    else { await campo('series').fill('2'); await campo('kilos').fill('32,5') }
   }
-  const campo = (n: string) => p.getByRole('textbox', { name: n, exact: true })
-  await campo('series').first().fill('2')
-  await campo('kilos').fill('32,5')
-  await campo('series').nth(1).fill('1')
+  await expect(p.getByRole('button', { name: /Press de banca 2 × 10, 32,5 kg, descanso 90 s/ })).toBeVisible()
   await foto(p, 'rutina-editor')
   await p.getByRole('button', { name: 'Guardar rutina' }).click()
   await expect(p.getByRole('heading', { name: 'Pecho y tríceps' })).toBeVisible()
@@ -35,6 +36,8 @@ test('crear una rutina, entrenar, terminar, corregir y volver a entrenar', async
   await expect(page.getByText('5 + 2,5 kg por lado')).toBeVisible()
   // Nada en la pantalla cuenta cuánto tardas en hacer el ejercicio
   await expect(page.getByRole('timer')).toHaveCount(0)
+  // La serie siguiente traía el mismo peso: cambia con esta
+  await expect(page.getByRole('button', { name: 'Serie 2, pendiente: 35 kg × 10' })).toBeVisible()
   await foto(page, 'serie')
   // Con un doble toque: solo debe completarse una, y no se salta el descanso.
   await page.getByRole('button', { name: 'Serie 1 hecha' }).dblclick()
@@ -92,7 +95,7 @@ test('crear una rutina, entrenar, terminar, corregir y volver a entrenar', async
   await page.getByRole('button', { name: 'Menos repeticiones' }).click({ clickCount: 2 })
   await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
   await expect(page.getByRole('button', { name: /35 kg × 8/ })).toBeVisible()
-  await expect(page.getByText('605')).toBeVisible() // 35×8 + 32,5×10
+  await expect(page.getByText('630')).toBeVisible() // 35×8 + 35×10
 
   // Una semana después recuerda lo anterior y detecta el récord
   await page.clock.setSystemTime(new Date(2026, 11, 30, 10))
@@ -100,7 +103,8 @@ test('crear una rutina, entrenar, terminar, corregir y volver a entrenar', async
   await expect(page.getByText('Hoy te toca')).toBeVisible()
   await foto(page, 'inicio-hoy')
   await page.getByRole('button', { name: 'Empezar Pecho y tríceps' }).click()
-  await expect(page.getByText(/23 dic: 35 kg × 8, 32,5 kg × 10/)).toBeVisible()
+  await expect(page.getByText('Última vez, 23 dic')).toBeVisible()
+  await expect(page.getByText('Antes: 35 kg × 8')).toBeVisible()
   await page.getByLabel('kilos', { exact: true }).fill('37,5')
   await page.getByLabel('kilos', { exact: true }).press('Enter')
   await page.getByRole('button', { name: 'Serie 1 hecha' }).click()
@@ -111,11 +115,18 @@ test('crear una rutina, entrenar, terminar, corregir y volver a entrenar', async
   await expect(page.getByText('Nuevo récord: 37,5 kg × 10')).toBeVisible()
 
   await page.goto('/progreso')
-  await expect(page.getByText('+2,5 kg en este periodo.')).toBeVisible()
+  await expect(page.getByText('+2,5 kg en este periodo')).toBeVisible()
   await foto(page, 'progreso-datos')
   await page.goto('/calendario')
   await expect(page.getByText('2 días entrenados')).toBeVisible()
+  // El día elegido enseña cada ejercicio con sus series, y los pasos
+  const entreno = page.getByRole('region', { name: 'Pecho y tríceps' })
+  await expect(entreno.getByRole('list', { name: 'Series de Press de banca' })).toHaveText('37,5 kg × 10')
+  await expect(page.getByText('Sin datos de pasos')).toBeVisible()
   await foto(page, 'calendario-datos')
+  await page.getByRole('button', { name: /^Miércoles 23 de diciembre/ }).click()
+  await expect(entreno.getByRole('list', { name: 'Series de Press de banca' }).getByRole('listitem')).toHaveText(['35 kg × 8', '35 kg × 10'])
+  await expect(entreno.getByText('Banco en el 3')).toBeVisible()
   await page.goto('/ejercicios/press-banca')
   await expect(page.getByText('Mejor: 37,5 kg × 10')).toBeVisible()
   await foto(page, 'ficha')
@@ -255,4 +266,23 @@ test('anotar un entrenamiento de un día pasado desde el calendario', async ({ p
   await page.waitForURL('**/sesiones/*')
   await expect(page.getByText('Miércoles 16 de diciembre')).toBeVisible()
   await expect(page.getByText('650')).toBeVisible()
+})
+
+test('cambiar de peso a mitad de una serie cuenta en los kilos y en el récord', async ({ page }) => {
+  await crearRutina(page)
+  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()
+  await page.getByRole('button', { name: 'Cambié de peso a mitad de la serie' }).click()
+  const cambio = page.getByRole('group', { name: 'Cambio de peso 1' })
+  await cambio.getByRole('textbox', { name: 'kilos' }).fill('40')
+  await cambio.getByRole('textbox', { name: 'repeticiones' }).fill('4')
+  await page.getByRole('button', { name: 'Serie 1 hecha' }).click() // sin salir antes del campo: también se guarda
+  await page.getByRole('button', { name: 'Ver las series' }).click()
+  await expect(page.getByRole('button', { name: 'Serie 1, hecha: 32,5 kg × 10 + 40 kg × 4' })).toBeVisible()
+  await foto(page, 'serie-cambio')
+  await page.getByRole('button', { name: 'Opciones del ejercicio' }).click()
+  await page.getByRole('button', { name: 'Terminar entrenamiento' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Terminar' }).click()
+  await expect(page.getByText('485', { exact: true })).toBeVisible() // 32,5×10 + 40×4
+  await page.goto('/ejercicios/press-banca')
+  await expect(page.getByText('Mejor: 40 kg × 4')).toBeVisible()
 })

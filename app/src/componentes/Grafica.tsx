@@ -41,7 +41,8 @@ export function Grafica({ puntos, tipo, unidad, meta, nombre }: Props) {
       <svg viewBox={`0 0 ${ANCHO} ${ALTO + 20}`} className="w-full overflow-visible" role="img" aria-label={`${nombre}: de ${num(valores[0]!)} a ${num(valores.at(-1)!)} ${unidad}`}>
         {marcas.map((m) => <g key={m}><line x1={IZQ} x2={ANCHO} y1={y(m)} y2={y(m)} stroke="var(--pista)" /><text x={IZQ - 6} y={y(m) + 4} textAnchor="end" fontSize="11" fill="var(--gris)">{max >= 10_000 && m ? `${num(m / 1000)}k` : num(m)}</text></g>)}
         {meta !== undefined && <><line x1={IZQ} x2={ANCHO} y1={y(meta)} y2={y(meta)} stroke="var(--tinta)" strokeWidth="1.5" strokeDasharray="5 4" /><text x={ANCHO} y={y(meta) - 5} textAnchor="end" fontSize="11" fontWeight="700" fill="var(--tinta)">Meta</text></>}
-        {tipo === 'linea' && <polyline points={conDato.map((p) => `${x(p.i)},${y(p.valor)}`).join(' ')} fill="none" stroke="var(--acento)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
+        {tipo === 'linea' && conDato.length > 1 && <polygon points={`${x(conDato[0]!.i)},${y(min)} ${conDato.map((p) => `${x(p.i)},${y(p.valor)}`).join(' ')} ${x(conDato.at(-1)!.i)},${y(min)}`} fill="var(--acento)" opacity=".12" />}
+        {tipo === 'linea' && <polyline points={conDato.map((p) => `${x(p.i)},${y(p.valor)}`).join(' ')} fill="none" stroke="var(--acento)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
         {conDato.map((p) => {
           const si = p.i === visto.i
           if (tipo === 'linea') return si || conDato.length < 15 ? <circle key={p.i} cx={x(p.i)} cy={y(p.valor)} r={si ? 6 : 4} fill="var(--acento)" stroke="var(--fondo)" strokeWidth="2" /> : null

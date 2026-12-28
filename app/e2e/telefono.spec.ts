@@ -45,7 +45,7 @@ test('la alarma de Android recibe la hora, el sonido y lo que toca, y sus botone
   await page.getByRole('dialog').getByRole('listitem').first().getByRole('button').click()
   const antes = Date.now()
   await page.getByRole('button', { name: 'Serie 1 hecha' }).click()
-  await expect.poll(() => ultima(page, 'Alarma.programar')).toMatchObject({ despues: 'Aperturas en polea, serie 2', sonido: 'Gong', suena: true, vibra: true })
+  await expect.poll(() => ultima(page, 'Alarma.programar')).toMatchObject({ total: 90, despues: 'Aperturas en polea, serie 2', sonido: 'Gong', suena: true, vibra: true })
   const { fin } = (await ultima(page, 'Alarma.programar')) as { fin: number }
   expect(fin - antes).toBeGreaterThan(89_000)
 

@@ -1,5 +1,5 @@
 {
-  "codigo": 10300,
-  "nombre": "1.3.0",
-  "novedades": "Diseño nuevo con modo oscuro, alarma de descanso con la pantalla apagada, widgets, metas de medidas y mejor contador de pasos."
+  "codigo": 10400,
+  "nombre": "1.4.0",
+  "novedades": "El descanso se ve con el teléfono bloqueado, con una barra que baja. El peso que cambias pasa a las series siguientes, y puedes anotar cambios a mitad de una serie. Nuevo diseño al entrenar, en rutinas y en progreso. El calendario enseña todo lo que hiciste cada día."
 }

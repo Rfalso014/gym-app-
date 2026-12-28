@@ -35,7 +35,11 @@ const ESPALDA: Pieza[] = [
 type Props = { principal: Grupo; secundarios?: readonly Grupo[] }
 
 function Cuerpo({ principal, secundarios = [], detras }: Props & { detras: boolean }) {
-  const color = (g?: Grupo) => (!g ? 'var(--cuerpo)' : g === principal ? 'var(--musculo)' : secundarios.includes(g) ? 'var(--ayuda)' : 'var(--cuerpo)')
+  return <Dibujo detras={detras} color={(g) => (g === principal ? 'var(--musculo)' : secundarios.includes(g) ? 'var(--ayuda)' : 'var(--cuerpo)')} />
+}
+
+function Dibujo({ color: de, detras }: { color: (g: Grupo) => string; detras: boolean }) {
+  const color = (g?: Grupo) => (g ? de(g) : 'var(--cuerpo)')
   const medio: ReactNode = <><ellipse cx="47" cy="169" rx="6" ry="4" fill="var(--cuerpo)" />{[...COMUN, ...(detras ? ESPALDA : FRENTE)].map(([g, d], i) => <path key={i} d={d} fill={color(g)} />)}</>
   return <>{medio}<g transform="translate(120 0) scale(-1 1)">{medio}</g></>
 }
@@ -56,6 +60,12 @@ export function FiguraMuscular({ principal, secundarios, className = '' }: Props
 
 export const textoMusculos = ({ principal, secundarios = [] }: Props) =>
   secundarios.length ? `${principal}. ${secundarios.length === 1 ? 'Ayuda' : 'Ayudan'} ${new Intl.ListFormat('es').format(secundarios).toLowerCase()}` : principal
+
+/** De frente y de espaldas, con varios músculos a la vez. `fuerza` va de 0 a 1: cuanto más alta, más intenso el color. */
+export function CuerpoTrabajado({ fuerza, className = '' }: { fuerza: (g: Grupo) => number; className?: string }) {
+  const color = (g: Grupo) => { const f = fuerza(g); return f > 0 ? `color-mix(in srgb, var(--musculo) ${Math.round(35 + 65 * f)}%, var(--cuerpo))` : 'var(--cuerpo)' }
+  return <svg viewBox="8 0 228 228" className={className} aria-hidden><Dibujo color={color} detras={false} /><g transform="translate(124 0)"><Dibujo color={color} detras /></g></svg>
+}
 
 /** Las dos figuras completas, con su leyenda, para la ficha del ejercicio. */
 export function MapaMuscular({ principal, secundarios = [] }: Props) {

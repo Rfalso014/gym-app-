@@ -3,6 +3,7 @@ import { Plus, Trash2, Trophy } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { Animal } from '../componentes/Animal'
+import { CambiosDePeso } from '../componentes/CambiosDePeso'
 import { Contador } from '../componentes/Contador'
 import { Hoja } from '../componentes/Hoja'
 import { ListaEjercicios } from '../componentes/ListaEjercicios'
@@ -65,7 +66,7 @@ export function SesionVista() {
           <section key={e.ejercicioId} className="rounded-[22px] bg-carta p-4">
             <h2 className="mb-2 text-[17px] font-semibold">{x.nombre}</h2>
             <div className="flex flex-wrap gap-2">
-              {series.filter((s) => s.ejercicioId === e.ejercicioId).map((s) => <button key={s.id} type="button" aria-label={`Corregir serie ${s.numero}: ${textoSerie(s, x.tipo)}`} onClick={() => setEditando(s)} className="pulsable h-11 rounded-2xl bg-fondo px-3.5 text-[15px] font-semibold">{textoSerie(s, x.tipo)}</button>)}
+              {series.filter((s) => s.ejercicioId === e.ejercicioId).map((s) => <button key={s.id} type="button" aria-label={`Corregir serie ${s.numero}: ${textoSerie(s, x.tipo)}`} onClick={() => setEditando(s)} className="pulsable min-h-11 rounded-2xl bg-fondo px-3.5 py-1.5 text-[15px] font-semibold">{textoSerie(s, x.tipo)}</button>)}
               <button type="button" aria-label={`Añadir serie a ${x.nombre}`} onClick={() => añadirSerie(sesion, e.ejercicioId).catch(avisarError)} className="pulsable grid size-11 place-items-center rounded-2xl border-2 border-dashed border-pista text-acento"><Plus size={19} aria-hidden /></button>
             </div>
             {e.nota && <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-wrap text-gris">{e.nota}</p>}
@@ -83,7 +84,7 @@ function EditarSerie({ serie, ultima, total, alCerrar }: { serie: Serie; ultima:
   const [s, setS] = useState(serie)
   const { ver } = useEjercicios()
   const x = ver(serie.ejercicioId)
-  const guardar = () => bd.series.update(s.id, { peso: s.peso, reps: s.reps }).then(() => { avisar('Serie corregida'); alCerrar() }, avisarError)
+  const guardar = () => bd.series.update(s.id, { peso: s.peso, reps: s.reps, cambios: s.cambios }).then(() => { avisar('Serie corregida'); alCerrar() }, avisarError)
   function quitar() {
     if (total === 1) return avisar('Es la única serie. Borra el entrenamiento completo.')
     // Sin series, el ejercicio tampoco tiene que aparecer
@@ -95,6 +96,7 @@ function EditarSerie({ serie, ultima, total, alCerrar }: { serie: Serie; ultima:
         <Contador etiqueta={x.tipo === 'peso' ? 'kilos' : 'kilos de más'} valor={s.peso} paso={2.5} maximo={1000} alCambiar={(peso) => setS({ ...s, peso })} />
         <Contador etiqueta={x.tipo === 'tiempo' ? 'segundos' : 'repeticiones'} valor={s.reps} paso={x.tipo === 'tiempo' ? 5 : 1} maximo={3600} entero alCambiar={(reps) => setS({ ...s, reps })} />
       </div>
+      <CambiosDePeso peso={s.peso} cambios={s.cambios} tipo={x.tipo} alCambiar={(cambios) => setS({ ...s, cambios })} />
     </Hoja>
   )
 }

@@ -17,12 +17,11 @@ export async function ultimaVez(ejercicioId: string, antesDe = Infinity, sinSesi
 /** Prepara las series de un ejercicio con el peso de la última vez, para no tener que escribirlo. */
 async function prepararSeries(sesion: Sesion, e: EjercicioDeRutina, hecha: boolean): Promise<Serie[]> {
   const antes = await ultimaVez(e.ejercicioId, sesion.inicio, sesion.id)
-  return Array.from({ length: e.series }, (_, i) => ({
-    id: nuevoId(), sesionId: sesion.id, ejercicioId: e.ejercicioId, numero: i + 1,
+  return Array.from({ length: e.series }, (_, i) => {
     // Si la última vez hiciste menos series, se repite el peso de la última de ellas
-    peso: (antes[i] ?? antes.at(-1))?.peso ?? e.peso,
-    reps: e.reps, objetivo: e.reps, hecha, fecha: sesion.inicio,
-  }))
+    const peso = (antes[i] ?? antes.at(-1))?.peso ?? e.peso
+    return { id: nuevoId(), sesionId: sesion.id, ejercicioId: e.ejercicioId, numero: i + 1, peso, plan: peso, reps: e.reps, objetivo: e.reps, hecha, fecha: sesion.inicio }
+  })
 }
 
 async function crear(rutina: Rutina | undefined, inicio: number, fin?: number): Promise<Sesion> {
@@ -91,7 +90,7 @@ export function añadirSerie(sesion: Sesion, ejercicioId: string): Promise<unkno
   return bd.transaction('rw', bd.series, async () => {
     const series = (await bd.series.where('sesionId').equals(sesion.id).toArray()).filter((s) => s.ejercicioId === ejercicioId).sort((a, b) => a.numero - b.numero)
     const u = series.at(-1)
-    await bd.series.add({ id: nuevoId(), sesionId: sesion.id, ejercicioId, numero: (u?.numero ?? 0) + 1, peso: u?.peso ?? 0, reps: u?.reps ?? 10, objetivo: u?.objetivo ?? 10, hecha: sesion.fin !== undefined, fecha: sesion.inicio })
+    await bd.series.add({ id: nuevoId(), sesionId: sesion.id, ejercicioId, numero: (u?.numero ?? 0) + 1, peso: u?.peso ?? 0, plan: u?.plan, reps: u?.reps ?? 10, objetivo: u?.objetivo ?? 10, hecha: sesion.fin !== undefined, fecha: sesion.inicio })
   })
 }
 
@@ -101,6 +100,17 @@ export function quitarSerie(serie: Serie): Promise<void> {
     // Se vuelven a numerar para que no quede 1, 3, 4
     const resto = (await bd.series.where('sesionId').equals(serie.sesionId).toArray()).filter((s) => s.ejercicioId === serie.ejercicioId).sort((a, b) => a.numero - b.numero)
     await bd.series.bulkPut(resto.map((s, i) => ({ ...s, numero: i + 1 })))
+  })
+}
+
+/**
+ * Cambia el peso de una serie y el de las que vienen después, si traían el mismo.
+ * Así no hay que corregirlo una por una, y una pirámide (30, 35, 40 kg) se respeta.
+ */
+export function cambiarPeso(serie: Serie, peso: number): Promise<void> {
+  return bd.transaction('rw', bd.series, async () => {
+    await bd.series.update(serie.id, { peso })
+    await bd.series.where('sesionId').equals(serie.sesionId).filter((s) => s.ejercicioId === serie.ejercicioId && !s.hecha && s.numero > serie.numero && s.plan === serie.plan).modify({ peso })
   })
 }
 

@@ -36,7 +36,7 @@ public class AlarmaPlugin extends Plugin {
             call.reject("Falta la hora de fin.");
             return;
         }
-        AlarmaDescanso.programar(getContext(), fin, call.getString("despues", ""), call.getString("sonido", "Campana"),
+        AlarmaDescanso.programar(getContext(), fin, call.getInt("total", 0), call.getString("despues", ""), call.getString("sonido", "Campana"),
             Boolean.TRUE.equals(call.getBoolean("suena", true)), Boolean.TRUE.equals(call.getBoolean("vibra", true)));
         call.resolve();
     }

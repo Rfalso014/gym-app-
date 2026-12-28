@@ -1,8 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Check, ChevronDown, Dumbbell, EllipsisVertical, Info, Plus, Timer } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { CambiosDePeso } from '../componentes/CambiosDePeso'
 import { Contador } from '../componentes/Contador'
+import { Discos } from '../componentes/Discos'
 import { EstadoVacio } from '../componentes/EstadoVacio'
 import { Barra } from '../componentes/Grafica'
 import { Hoja } from '../componentes/Hoja'
@@ -13,12 +15,12 @@ import { Pantalla } from '../componentes/Pantalla'
 import { PantallaDescanso } from '../componentes/PantallaDescanso'
 import { Boton, BotonIcono, Fichas, Titulo } from '../componentes/ui'
 import { bd } from '../datos/bd'
-import { añadirEjercicio, añadirSerie, borrarSesion, cambiarEnSesion, completarSerie, quitarEjercicio, quitarSerie, sesionActiva, terminar, ultimaVez } from '../datos/entrenar'
+import { añadirEjercicio, añadirSerie, borrarSesion, cambiarEnSesion, cambiarPeso, completarSerie, quitarEjercicio, quitarSerie, sesionActiva, terminar, ultimaVez } from '../datos/entrenar'
 import { useAjustes, useEjercicios } from '../datos/usar'
 import { discosPorLado, textoSerie } from '../dominio/entrenos'
 import { cuando } from '../dominio/fechas'
 import { num, reloj } from '../dominio/numeros'
-import type { Serie, Sesion } from '../dominio/tipos'
+import type { Ejercicio, Serie, Sesion } from '../dominio/tipos'
 import { descanso, useDescanso } from '../estado/descanso'
 import { useVolver } from '../nativo/botonAtras'
 import { pantallaEncendida } from '../nativo/telefono'
@@ -73,7 +75,6 @@ function EnCurso({ sesion, series }: { sesion: Sesion; series: Serie[] }) {
   useEffect(() => { descanso.preparar(segundos) }, [e?.ejercicioId])
 
   const abrir = (id: string) => { setElegido(id); setSerieElegida(undefined); setPanel(undefined) }
-  const cambiar = (c: Partial<Serie>) => { if (actual) void bd.series.update(actual.id, c).catch(avisarError) }
 
   async function completar() {
     if (!actual || !e) return
@@ -115,8 +116,6 @@ function EnCurso({ sesion, series }: { sesion: Sesion; series: Serie[] }) {
     return <PantallaDescanso alSeguir={seguir} alVolver={() => setDescansando(false)} despues={x && { titulo: `${x.nombre}, serie ${proxima.numero}`, texto: textoSerie(proxima, x.tipo) }} />
   }
 
-  const discos = actual && ejercicio?.equipo === 'Barra' ? discosPorLado(actual.peso, barra) : undefined
-  const textoDiscos = discos === undefined || !actual?.peso ? undefined : discos === null ? `No se puede montar con la barra de ${num(barra)} kg` : discos.length ? `Pon ${discos.map((x) => num(x, 2)).join(' + ')} kg por lado` : 'Solo la barra'
   const GRANDE = 'min-h-16 w-full text-lg'
 
   return (
@@ -141,39 +140,31 @@ function EnCurso({ sesion, series }: { sesion: Sesion; series: Serie[] }) {
       {e && ejercicio ? (
         <>
           {/* key: al cambiar de ejercicio, la tarjeta entra de nuevo */}
-          <section key={e.ejercicioId} className="flex gap-2 rounded-[22px] bg-verde p-4">
-            <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-              <h1 className="text-2xl leading-tight font-semibold wrap-break-word">{ejercicio.nombre}</h1>
-              <p className="text-sm">{textoMusculos({ principal: ejercicio.grupo, secundarios: ejercicio.secundarios })}</p>
-              <ImagenEjercicio mueve soloReal ejercicio={ejercicio} className="h-32 w-full bg-white" />
-              <p className="mt-auto text-sm font-medium">{antes.length ? `${cuando(new Date(antes[0]!.fecha))}: ${antes.map((s) => textoSerie(s, ejercicio.tipo)).slice(0, 3).join(', ')}` : 'Primera vez'}</p>
-              <button type="button" aria-label={`Ver cómo se hace ${ejercicio.nombre}`} onClick={() => void navegar(`/ejercicios/${ejercicio.id}`)} className="pulsable flex min-h-11 items-center gap-2 rounded-full bg-fondo px-4 text-[15px] font-semibold"><Info size={18} aria-hidden />Cómo se hace</button>
+          <section key={e.ejercicioId} className="rounded-[26px] bg-verde p-3">
+            <div className="flex h-44 items-stretch justify-center gap-2">
+              <ImagenEjercicio mueve soloReal ejercicio={ejercicio} className="min-w-0 flex-1 rounded-[18px] bg-white" />
+              <FiguraMuscular principal={ejercicio.grupo} secundarios={ejercicio.secundarios} className="h-full w-24 shrink-0" />
             </div>
-            <FiguraMuscular principal={ejercicio.grupo} secundarios={ejercicio.secundarios} className="h-54 shrink-0" />
+            <div className="flex items-end gap-3 px-1.5 pt-3">
+              <div className="min-w-0 flex-1">
+                <h1 className="text-[26px] leading-[1.1] font-semibold wrap-break-word">{ejercicio.nombre}</h1>
+                <p className="mt-1 text-[15px]">{textoMusculos({ principal: ejercicio.grupo, secundarios: ejercicio.secundarios })}</p>
+              </div>
+              <BotonIcono etiqueta={`Ver cómo se hace ${ejercicio.nombre}`} className="bg-fondo" onClick={() => void navegar(`/ejercicios/${ejercicio.id}`)}><Info size={22} aria-hidden /></BotonIcono>
+            </div>
           </section>
 
-          <div role="group" aria-label="Series" className="sin-barra -mx-5 flex gap-2 overflow-x-auto px-5">
-            {suyas.map((s) => {
-              const si = s.id === actual?.id
-              return (
-                <button key={s.id} type="button" aria-pressed={si} aria-label={`Serie ${s.numero}, ${s.hecha ? `hecha: ${textoSerie(s, ejercicio.tipo)}` : 'pendiente'}`} onClick={() => setSerieElegida(s.id)} className={`pulsable flex h-15 min-w-17 flex-1 flex-col items-center justify-center rounded-2xl px-2 text-[13px] ${s.hecha ? 'bg-acento text-sobre' : si ? 'bg-melocoton' : 'bg-carta'} ${si && s.hecha ? 'ring-3 ring-musculo ring-inset' : ''}`}>
-                  <span className="grid h-6 place-items-center text-base font-semibold">{s.hecha ? <Check size={18} strokeWidth={3} aria-hidden /> : s.numero}</span>
-                  <span className="whitespace-nowrap">{s.hecha ? (ejercicio.tipo === 'tiempo' ? `${s.reps} s` : s.peso ? `${num(s.peso, 2)}×${s.reps}` : `${s.reps} rep.`) : si ? 'Ahora' : ejercicio.tipo === 'tiempo' ? `${s.objetivo} s` : `${s.objetivo} rep.`}</span>
-                </button>
-              )
-            })}
-            <button type="button" aria-label="Añadir serie" onClick={() => añadirSerie(sesion, e.ejercicioId).catch(avisarError)} className="pulsable grid h-15 w-12 shrink-0 place-items-center rounded-2xl border-2 border-dashed border-pista"><Plus size={20} aria-hidden /></button>
-          </div>
+          <section className="flex flex-col gap-2">
+            <Titulo extra={antes.length ? `Última vez, ${cuando(new Date(antes[0]!.fecha)).toLowerCase()}` : 'Primera vez'}>Series</Titulo>
+            <ol className="flex flex-col gap-2">
+              {suyas.map((s) => s.id === actual?.id
+                ? <SerieAbierta key={s.id} serie={s} ejercicio={ejercicio} antes={antes[s.numero - 1]} barra={barra} />
+                : <FilaSerie key={s.id} serie={s} ejercicio={ejercicio} antes={antes[s.numero - 1]} alAbrir={() => setSerieElegida(s.id)} />)}
+            </ol>
+            <button type="button" onClick={() => añadirSerie(sesion, e.ejercicioId).catch(avisarError)} className="pulsable flex min-h-12 items-center justify-center gap-2 rounded-[18px] border-2 border-dashed border-pista text-[15px] font-semibold"><Plus size={18} aria-hidden />Añadir serie</button>
+          </section>
 
-          {actual && (
-            <div className="flex flex-col gap-2.5">
-              <div className="flex gap-3">
-                <Contador etiqueta={ejercicio.tipo === 'peso' ? 'kilos' : 'kilos de más'} valor={actual.peso} paso={2.5} maximo={1000} alCambiar={(peso) => cambiar({ peso })} />
-                <Contador etiqueta={ejercicio.tipo === 'tiempo' ? 'segundos' : 'repeticiones'} valor={actual.reps} paso={ejercicio.tipo === 'tiempo' ? 5 : 1} maximo={3600} entero alCambiar={(reps) => cambiar({ reps })} />
-              </div>
-              {textoDiscos && <p className="text-center text-[15px] text-gris">{textoDiscos}</p>}
-            </div>
-          )}
+          {siguiente && <Despues ejercicio={ver(siguiente.ejercicioId)} series={deEjercicio(siguiente.ejercicioId).length} alAbrir={() => abrir(siguiente.ejercicioId)} />}
 
           <label className="flex flex-col gap-2 font-semibold">Notas
             {/* key: al cambiar de ejercicio, el campo se crea de nuevo con su propia nota */}
@@ -236,5 +227,51 @@ function EnCurso({ sesion, series }: { sesion: Sesion; series: Serie[] }) {
         </Hoja>
       )}
     </Pantalla>
+  )
+}
+
+/** La serie que estás haciendo: números grandes para tocarlos sin mirar mucho. */
+function SerieAbierta({ serie: s, ejercicio, antes, barra }: { serie: Serie; ejercicio: Ejercicio; antes?: Serie; barra: number }) {
+  const caja = useRef<HTMLLIElement>(null)
+  useEffect(() => { caja.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [])
+  const tiempo = ejercicio.tipo === 'tiempo'
+  const cambiar = (c: Partial<Serie>) => void bd.series.update(s.id, c).catch(avisarError)
+  const discos = ejercicio.equipo === 'Barra' && s.peso ? discosPorLado(s.peso, barra) : undefined
+  return (
+    <li ref={caja} className="salta flex scroll-my-3 flex-col gap-2.5 rounded-[26px] bg-melocoton p-3">
+      <div className="flex items-baseline justify-between gap-3 px-1.5 pt-0.5">
+        <h3 className="text-xl font-semibold">Serie {s.numero}{s.hecha && ', hecha'}</h3>
+        <span className="text-right text-[15px]">{antes ? `Antes: ${textoSerie(antes, ejercicio.tipo)}` : `Objetivo: ${s.objetivo} ${tiempo ? 's' : 'rep.'}`}</span>
+      </div>
+      <Contador fila etiqueta={ejercicio.tipo === 'peso' ? 'kilos' : 'kilos de más'} valor={s.peso} paso={2.5} maximo={1000} alCambiar={(peso) => void cambiarPeso(s, peso).catch(avisarError)} />
+      <Contador fila etiqueta={tiempo ? 'segundos' : 'repeticiones'} valor={s.reps} paso={tiempo ? 5 : 1} maximo={3600} entero alCambiar={(reps) => cambiar({ reps })} />
+      {discos && discos.length > 0 && <Discos lado={discos} />}
+      {discos !== undefined && <p className="text-center text-[15px]">{discos === null ? `No se puede montar con la barra de ${num(barra)} kg` : discos.length ? `Pon ${discos.map((x) => num(x, 2)).join(' + ')} kg por lado` : 'Solo la barra'}</p>}
+      <CambiosDePeso peso={s.peso} cambios={s.cambios} tipo={ejercicio.tipo} alCambiar={(cambios) => cambiar({ cambios })} />
+    </li>
+  )
+}
+
+/** Las demás series, en una línea. Tocar una la abre para corregirla. */
+function FilaSerie({ serie: s, ejercicio, antes, alAbrir }: { serie: Serie; ejercicio: Ejercicio; antes?: Serie; alAbrir: () => void }) {
+  const texto = textoSerie(s, ejercicio.tipo)
+  return (
+    <li>
+      <button type="button" aria-label={`Serie ${s.numero}, ${s.hecha ? 'hecha' : 'pendiente'}: ${texto}`} onClick={alAbrir} className="pulsable flex min-h-14 w-full items-center gap-3 rounded-[18px] bg-carta px-3 py-2 text-left">
+        <span className={`grid size-9 shrink-0 place-items-center rounded-full font-semibold ${s.hecha ? 'bg-acento text-sobre' : 'bg-fondo'}`}>{s.hecha ? <Check size={19} strokeWidth={3} aria-hidden /> : s.numero}</span>
+        <strong className={`min-w-0 flex-1 text-[17px] font-semibold ${s.hecha ? '' : 'text-gris'}`}>{texto}</strong>
+        {antes && <span className="shrink-0 text-sm text-gris">Antes {textoSerie(antes, ejercicio.tipo)}</span>}
+      </button>
+    </li>
+  )
+}
+
+function Despues({ ejercicio, series, alAbrir }: { ejercicio: Ejercicio; series: number; alAbrir: () => void }) {
+  return (
+    <button type="button" onClick={alAbrir} className="pulsable flex items-center gap-3.5 rounded-[22px] bg-carta p-2.5 text-left">
+      <ImagenEjercicio ejercicio={ejercicio} className="size-16" />
+      <span className="min-w-0 flex-1"><span className="text-sm text-gris">Después</span><strong className="block text-[17px] leading-snug font-semibold">{ejercicio.nombre}</strong></span>
+      <span className="shrink-0 pr-2 text-[15px] text-gris">{series} {series === 1 ? 'serie' : 'series'}</span>
+    </button>
   )
 }

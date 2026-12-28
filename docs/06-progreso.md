@@ -35,7 +35,12 @@ Pruebas automáticas: `tests/grafica.test.ts`.
 ## Mejoras posibles
 Comparar dos ejercicios. Exportar a una hoja de cálculo.
 
+## Desde la 1.4.0
+- Las tarjetas Entrenos, Series y Kilos comparan con el periodo anterior y eligen lo que dibuja la gráfica.
+- «Qué has trabajado» cuenta las series de los últimos 30 días por músculo principal (`seriesPorMusculo`). Los músculos que solo ayudan no se cuentan.
+
 ## 📚 Glosario de Aprendizaje
+- **Agrupar**: juntar muchos datos en pocos montones (series por músculo) para poder compararlos.
 - **SVG**: dibujo hecho con instrucciones («línea de aquí a allí»). Se ve nítido a cualquier tamaño.
 - **Eje**: la línea con los números de referencia.
 - **Escala**: la regla que convierte kilos en altura de pantalla. Como la de un mapa: 1 cm = 1 km.

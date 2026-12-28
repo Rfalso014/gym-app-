@@ -2,11 +2,19 @@
 // así, si corriges una serie antigua, todo lo demás se corrige solo.
 import { claveDia, deClave, semanaDe, sumarDias } from './fechas'
 import { num } from './numeros'
-import type { Ejercicio, Rutina, Serie, Sesion } from './tipos'
+import type { Ejercicio, Parte, Rutina, Serie, Sesion } from './tipos'
 
 type Tipo = Ejercicio['tipo']
 
-export function textoSerie(s: Pick<Serie, 'peso' | 'reps'>, tipo: Tipo): string {
+/** Una serie normal tiene una parte. Si cambiaste de peso a mitad, tiene más. */
+export const partes = (s: Parte & Pick<Serie, 'cambios'>): Parte[] => [{ peso: s.peso, reps: s.reps }, ...(s.cambios ?? [])]
+
+/** «35 kg × 6 + 30 kg × 4» */
+export function textoSerie(s: Parte & Pick<Serie, 'cambios'>, tipo: Tipo): string {
+  return partes(s).map((p) => textoParte(p, tipo)).join(' + ')
+}
+
+function textoParte(s: Parte, tipo: Tipo): string {
   if (tipo === 'tiempo') return s.peso ? `${s.reps} s con ${num(s.peso, 2)} kg` : `${s.reps} s`
   if (tipo === 'cuerpo' && !s.peso) return `${s.reps} rep.`
   return `${num(s.peso, 2)} kg × ${s.reps}`
@@ -15,9 +23,10 @@ export function textoSerie(s: Pick<Serie, 'peso' | 'reps'>, tipo: Tipo): string 
 /** Positivo si `a` es mejor que `b`. Primero cuenta el peso y, si empatan, las repeticiones o segundos. */
 const comparar = (a: Serie, b: Serie) => a.peso - b.peso || a.reps - b.reps
 
+/** La marca más alta. Si cambiaste de peso en una serie, cada parte compite por separado. */
 export function mejorSerie(series: Serie[], tipo: Tipo): Serie | undefined {
   // Con 0 repeticiones no se levantó nada; con 0 kilos, un ejercicio de pesas no tiene marca que comparar.
-  const validas = series.filter((s) => s.hecha && s.reps > 0 && (tipo !== 'peso' || s.peso > 0))
+  const validas = series.flatMap((s) => partes(s).map((p): Serie => ({ ...s, ...p, cambios: undefined }))).filter((s) => s.hecha && s.reps > 0 && (tipo !== 'peso' || s.peso > 0))
   return validas.reduce<Serie | undefined>((mejor, s) => (!mejor || comparar(s, mejor) > 0 ? s : mejor), undefined)
 }
 
@@ -41,7 +50,7 @@ export function recordsDe(sesion: Sesion, series: Serie[], tipoDe: (id: string) 
 
 /** Kilos levantados: peso × repeticiones de cada serie hecha. Los segundos no se multiplican. */
 export function volumen(series: Serie[], tipoDe: (id: string) => Tipo): number {
-  return series.reduce((t, s) => (s.hecha && tipoDe(s.ejercicioId) !== 'tiempo' ? t + s.peso * s.reps : t), 0)
+  return series.reduce((t, s) => (s.hecha && tipoDe(s.ejercicioId) !== 'tiempo' ? partes(s).reduce((k, p) => k + p.peso * p.reps, t) : t), 0)
 }
 
 const DISCOS = [25, 20, 15, 10, 5, 2.5, 1.25]

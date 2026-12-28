@@ -37,7 +37,7 @@ function poner(nuevo: Descanso) {
   callar() // cualquier cambio en el descanso apaga la alarma que esté sonando
   if (d.fin !== undefined) {
     latido = setInterval(revisar, 250)
-    void programarDescanso(d.fin, d.despues).catch(avisarError)
+    void programarDescanso(d.fin, d.total, d.despues).catch(avisarError)
   } else void cancelarDescanso().catch(console.warn)
   publicar()
 }

@@ -12,16 +12,18 @@ import android.media.AudioAttributes;
 import android.net.Uri;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
+import java.util.List;
 
 /**
  * La alarma de fin de descanso. La lleva Android, no la app: suena con la pantalla apagada o con la app cerrada.
- * Mientras descansas hay un aviso con la cuenta atrás; al acabar, otro que suena y enciende la pantalla.
+ * Mientras descansas hay un aviso con la cuenta atrás y una barra que baja (la mueve CuentaServicio); al acabar, otro que suena y enciende la pantalla.
  */
 final class AlarmaDescanso {
 
     static final String FIN = "app.migimnasio.movil.FIN_DESCANSO", MAS = "app.migimnasio.movil.MAS_DESCANSO", SALTAR = "app.migimnasio.movil.SALTAR_DESCANSO";
-    private static final int ID_ALARMA = 101, ID_CUENTA = 102; // del 1 al 16 los usa avisos.ts; el 100, AppActualizada
-    private static final String CANAL_CUENTA = "cuenta", PREFIJO = "alarma-";
+    static final int ID_CUENTA = 102;
+    private static final int ID_ALARMA = 101; // del 1 al 16 los usa avisos.ts; el 100, AppActualizada
+    private static final String CANAL_CUENTA = "descanso-cuenta", PREFIJO = "alarma-";
     private static final int VERDE = 0xFF23553F;
     private static final long[] VIBRACION = { 0, 250, 120, 250, 400, 250, 120, 250 };
 
@@ -31,8 +33,8 @@ final class AlarmaDescanso {
         return c.getSharedPreferences("descanso", Context.MODE_PRIVATE);
     }
 
-    static void programar(Context c, long fin, String despues, String sonido, boolean suena, boolean vibra) {
-        datos(c).edit().putLong("fin", fin).putString("despues", despues).putString("sonido", sonido)
+    static void programar(Context c, long fin, int total, String despues, String sonido, boolean suena, boolean vibra) {
+        datos(c).edit().putLong("fin", fin).putInt("total", total).putString("despues", despues).putString("sonido", sonido)
             .putBoolean("suena", suena).putBoolean("vibra", vibra).putBoolean("saltado", false).apply();
         callar(c);
         poner(c, fin);
@@ -44,13 +46,13 @@ final class AlarmaDescanso {
         // setAlarmClock es la única alarma que Android nunca retrasa para ahorrar batería
         if (Build.VERSION.SDK_INT < 31 || reloj.canScheduleExactAlarms()) reloj.setAlarmClock(new AlarmManager.AlarmClockInfo(fin, MainActivity.abrir(c, "/entrenar")), disparo);
         else reloj.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fin, disparo);
-        mostrarCuenta(c, fin);
+        CuentaServicio.empezar(c);
     }
 
     static void cancelar(Context c) {
         datos(c).edit().remove("fin").putBoolean("saltado", false).apply();
         c.getSystemService(AlarmManager.class).cancel(orden(c, FIN));
-        avisos(c).cancel(ID_CUENTA);
+        CuentaServicio.parar(c);
         callar(c);
     }
 
@@ -59,7 +61,9 @@ final class AlarmaDescanso {
         long fin = datos(c).getLong("fin", 0);
         if (fin <= System.currentTimeMillis()) return;
         fin += 15_000;
-        datos(c).edit().putLong("fin", fin).apply();
+        int quedan = (int) ((fin - System.currentTimeMillis()) / 1000);
+        // Si ahora queda más de lo previsto, la barra vuelve a estar llena
+        datos(c).edit().putLong("fin", fin).putInt("total", Math.max(quedan, datos(c).getInt("total", 0))).apply();
         poner(c, fin);
         AlarmaPlugin.avisarCambio();
     }
@@ -83,7 +87,7 @@ final class AlarmaDescanso {
         // Una alarma antigua no debe sonar si el descanso se canceló o se alargó justo antes
         if (fin == 0 || fin > System.currentTimeMillis() + 1500) return;
         d.edit().remove("fin").apply();
-        avisos(c).cancel(ID_CUENTA);
+        CuentaServicio.parar(c);
         if (MainActivity.aLaVista) return; // con la app delante, suena la propia app
         String despues = d.getString("despues", "");
         PendingIntent pantalla = PendingIntent.getActivity(c, 2, new Intent(c, AlarmaActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -100,19 +104,50 @@ final class AlarmaDescanso {
             .build());
     }
 
-    private static void mostrarCuenta(Context c, long fin) {
-        avisos(c).createNotificationChannel(new NotificationChannel(CANAL_CUENTA, "Cuenta atrás del descanso", NotificationManager.IMPORTANCE_LOW));
+    /** Milisegundos que faltan. 0 = no hay descanso en marcha. */
+    static long quedan(Context c) {
+        return Math.max(0, datos(c).getLong("fin", 0) - System.currentTimeMillis());
+    }
+
+    /**
+     * El aviso de la cuenta atrás, con su barra. La baja CuentaServicio, que lo crea de nuevo cada segundo.
+     * `alDia`: el tiempo se escribe grande en el título. Si nadie va a actualizarlo, solo queda el reloj pequeño de Android, que va solo.
+     */
+    static Notification cuenta(Context c, boolean alDia) {
         String despues = datos(c).getString("despues", "");
-        avisos(c).notify(ID_CUENTA, base(c, CANAL_CUENTA)
-            .setContentTitle("Descansando")
+        long fin = datos(c).getLong("fin", 0);
+        int quedan = (int) Math.ceil(quedan(c) / 1000.0), total = Math.max(quedan, datos(c).getInt("total", quedan));
+        NotificationCompat.Builder aviso = base(c, CANAL_CUENTA)
+            .setContentTitle(alDia ? "Descansa " + reloj(quedan) : "Descansando")
             .setContentText(despues.isEmpty() ? null : "Después: " + despues)
             .setContentIntent(MainActivity.abrir(c, "/entrenar"))
-            .setWhen(fin).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true) // Android mueve los números solo
-            .setOngoing(true).setSilent(true).setOnlyAlertOnce(true)
-            .setTimeoutAfter(Math.max(1, fin - System.currentTimeMillis()) + 5000)
+            .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
+            .setWhen(fin).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true) // Android mueve estos números solo
+            .setOngoing(true).setOnlyAlertOnce(true)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE) // si no, Android puede tardar 10 s en mostrarlo
+            .setRequestPromotedOngoing(true) // Android 16: destacado en el bloqueo y con el tiempo arriba, junto a la hora
             .addAction(0, "+15 s", orden(c, MAS))
-            .addAction(0, "Saltar", orden(c, SALTAR))
-            .build());
+            .addAction(0, "Saltar", orden(c, SALTAR));
+        if (Build.VERSION.SDK_INT >= 36) {
+            aviso.setStyle(new NotificationCompat.ProgressStyle()
+                .setProgressSegments(List.of(new NotificationCompat.ProgressStyle.Segment(Math.max(1, total)).setColor(VERDE)))
+                .setProgress(quedan));
+        } else aviso.setProgress(Math.max(1, total), quedan, false);
+        return aviso.build();
+    }
+
+    static void crearCanalCuenta(Context c) {
+        NotificationManager gestor = avisos(c);
+        gestor.deleteNotificationChannel("cuenta"); // el de la 1.3.0: era «silencioso» y muchos teléfonos lo ocultan al bloquear
+        NotificationChannel canal = new NotificationChannel(CANAL_CUENTA, "Cuenta atrás del descanso", NotificationManager.IMPORTANCE_DEFAULT);
+        canal.setSound(null, null); // importancia normal para que se vea, pero sin sonido ni vibración
+        canal.enableVibration(false);
+        canal.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        gestor.createNotificationChannel(canal);
+    }
+
+    static String reloj(int segundos) {
+        return segundos / 60 + ":" + (segundos % 60 < 10 ? "0" : "") + segundos % 60;
     }
 
     private static NotificationCompat.Builder base(Context c, String canal) {

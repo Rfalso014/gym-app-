@@ -33,7 +33,13 @@ Las de la etapa 2.
 ## Mejoras posibles
 Duplicar una rutina. Superseries. Ordenar arrastrando.
 
+## Desde la 1.4.0
+- Cada tarjeta dibuja los músculos que trabaja la rutina (`CuerpoTrabajado` y `useFuerza`), marca la de hoy y dice cuándo la hiciste por última vez.
+- En el editor los ejercicios van plegados: tocas uno y se abren sus cuatro números.
+- La rutina enseña lo que levantaste la última vez, que es el peso que traerá el entrenamiento.
+
 ## 📚 Glosario de Aprendizaje
+- **Componente plegable**: enseña un resumen y guarda el detalle hasta que lo tocas. Ayuda a ver la lista completa de un vistazo.
 - **Estado (`useState`)**: lo que un componente recuerda. Si cambia, la pantalla se vuelve a dibujar.
 - **Componente**: una pieza de pantalla. Como un bloque de Lego: se hace una vez y se usa muchas.
 - **`key`**: el nombre único de cada fila, para que React sepa cuál es cuál. Como el número de asiento.

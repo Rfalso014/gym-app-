@@ -2,7 +2,7 @@
 import { mejorSerie, porSesion, volumen } from './entrenos'
 import { claveDia, fechaCorta, nombreDelMes, semanaDe, sumarDias } from './fechas'
 import { totalPasos } from './logros'
-import type { CampoMedida, Ejercicio, Medida, Pasos, Serie, Sesion } from './tipos'
+import type { CampoMedida, Ejercicio, Grupo, Medida, Pasos, Serie, Sesion } from './tipos'
 
 /** `valor` sin definir = no hay medición. No se dibuja como 0, porque 0 sería un dato inventado. */
 export type Punto = { etiqueta: string; detalle: string; valor?: number }
@@ -39,6 +39,13 @@ export function resumen(p: Periodo, sesiones: Sesion[], series: Serie[], tipoDe:
   const dentro = (f: number) => f >= p.desde && f < p.hasta
   const suyas = series.filter((s) => s.hecha && dentro(s.fecha))
   return { entrenos: sesiones.filter((s) => s.fin && dentro(s.inicio)).length, series: suyas.length, kilos: volumen(suyas, tipoDe) }
+}
+
+/** Series hechas por músculo principal, de más a menos. */
+export function seriesPorMusculo(series: Serie[], grupoDe: (id: string) => Grupo, desde: number): [Grupo, number][] {
+  const suma = new Map<Grupo, number>()
+  for (const s of series) if (s.hecha && s.fecha >= desde) { const g = grupoDe(s.ejercicioId); suma.set(g, (suma.get(g) ?? 0) + 1) }
+  return [...suma].sort((a, b) => b[1] - a[1])
 }
 
 export function curvaMedida(medidas: Medida[], campo: CampoMedida | 'peso' | 'altura'): Punto[] {
