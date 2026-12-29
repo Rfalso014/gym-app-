@@ -10,7 +10,7 @@ type Tipo = Ejercicio['tipo']
 /** peso: más kilos que nunca en una serie · reps: más repeticiones (o segundos) que nunca con esos kilos */
 export type Logro = { serie: Serie; tipo: 'peso' | 'reps'; marca: Parte; antes: Parte }
 
-const vale = (p: Parte, tipo: Tipo) => p.reps > 0 && (tipo !== 'peso' || p.peso > 0)
+const vale = (p: Parte, tipo: Tipo) => p.reps > 0 && (tipo !== 'peso' || p.peso > 0 || !!p.corporal)
 const mejorDe = (lista: Parte[]) => lista.reduce((m, p) => (comparar(p, m) > 0 ? p : m))
 const masReps = (lista: Parte[]) => Math.max(0, ...lista.map((p) => p.reps))
 

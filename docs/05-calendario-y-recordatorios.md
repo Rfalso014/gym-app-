@@ -45,3 +45,5 @@ Mover un entrenamiento a otro día. Un color por rutina.
 - **Consulta**: una pregunta a la base de datos: «dame los entrenamientos de diciembre».
 - **Rango**: desde un punto hasta otro. Aquí, desde el día 1 hasta el 1 del mes siguiente.
 - **Permiso**: autorización que Android te pide antes de dejar que la app haga algo.
+
+> Desde la 1.8.0 hay cambios en esta parte: saltar series, peso corporal, tonos propios y mensajes de los recordatorios. Están en [15 · Entrenar más simple](15-entrenar-mas-simple.md).

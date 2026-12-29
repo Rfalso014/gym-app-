@@ -33,8 +33,8 @@ final class AlarmaDescanso {
         return c.getSharedPreferences("descanso", Context.MODE_PRIVATE);
     }
 
-    static void programar(Context c, long fin, int total, String despues, String sonido, boolean suena, boolean vibra) {
-        datos(c).edit().putLong("fin", fin).putInt("total", total).putString("despues", despues).putString("sonido", sonido)
+    static void programar(Context c, long fin, int total, String despues, String sonido, String tono, boolean suena, boolean vibra) {
+        datos(c).edit().putLong("fin", fin).putInt("total", total).putString("despues", despues).putString("sonido", sonido).putString("tono", tono)
             .putBoolean("suena", suena).putBoolean("vibra", vibra).putBoolean("saltado", false).apply();
         callar(c);
         poner(c, fin);
@@ -91,7 +91,8 @@ final class AlarmaDescanso {
         if (MainActivity.aLaVista) return; // con la app delante, suena la propia app
         String despues = d.getString("despues", "");
         PendingIntent pantalla = PendingIntent.getActivity(c, 2, new Intent(c, AlarmaActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        String canal = canalAlarma(c, d.getString("sonido", "Campana"), d.getBoolean("suena", true), d.getBoolean("vibra", true));
+        String tono = d.getString("tono", "");
+        String canal = canalAlarma(c, Tonos.archivo(c, d.getString("sonido", "Campana"), tono), d.getBoolean("suena", true), d.getBoolean("vibra", true));
         avisos(c).notify(ID_ALARMA, base(c, canal)
             .setContentTitle("¡A por otra!")
             .setContentText(despues.isEmpty() ? "Se acabó el descanso." : despues)
@@ -100,7 +101,7 @@ final class AlarmaDescanso {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setFullScreenIntent(pantalla, true) // enciende la pantalla y se ve encima del bloqueo
             .setAutoCancel(true)
-            .setTimeoutAfter(10 * 60_000)
+            .setTimeoutAfter(tono.isEmpty() ? 10 * 60_000 : 60_000) // tu audio puede ser una canción entera: se corta al minuto
             .build());
     }
 
@@ -158,31 +159,18 @@ final class AlarmaDescanso {
      * En Android el sonido pertenece al canal y no se puede cambiar después de crearlo.
      * Por eso hay un canal por combinación, y al elegir otra se borra el anterior.
      */
-    private static String canalAlarma(Context c, String sonido, boolean suena, boolean vibra) {
-        String id = PREFIJO + (suena ? sonido : "mudo") + (vibra ? "-vibra" : "");
-        for (NotificationChannel otro : avisos(c).getNotificationChannels()) {
-            if (otro.getId().startsWith(PREFIJO) && !otro.getId().equals(id)) avisos(c).deleteNotificationChannel(otro.getId());
-        }
+    private static String canalAlarma(Context c, Uri sonido, boolean suena, boolean vibra) {
+        String id = PREFIJO + (suena ? Tonos.clave(sonido) : "mudo") + (vibra ? "-vibra" : "");
+        Tonos.borrarOtros(avisos(c), PREFIJO, id);
         NotificationChannel canal = new NotificationChannel(id, "Fin del descanso", NotificationManager.IMPORTANCE_HIGH);
         // USAGE_ALARM: usa el volumen de las alarmas y se oye aunque el teléfono esté en silencio
         AudioAttributes alarma = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-        canal.setSound(suena ? Uri.parse("android.resource://" + c.getPackageName() + "/" + archivo(sonido)) : null, suena ? alarma : null);
+        canal.setSound(suena ? sonido : null, suena ? alarma : null);
         if (vibra) canal.setVibrationPattern(VIBRACION);
         canal.enableVibration(vibra);
         canal.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         avisos(c).createNotificationChannel(canal);
         return id;
-    }
-
-    /** El nombre del archivo, no su número: el número puede cambiar en cada versión y el canal lo recuerda. */
-    private static String archivo(String sonido) {
-        return "raw/alarma_" + switch (sonido) {
-            case "Silbato" -> "silbato";
-            case "Digital" -> "digital";
-            case "Gong" -> "gong";
-            case "Suave" -> "suave";
-            default -> "campana";
-        };
     }
 
     private static PendingIntent orden(Context c, String accion) {

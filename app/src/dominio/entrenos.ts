@@ -7,7 +7,12 @@ import type { Ejercicio, Parte, Rutina, Serie, Sesion } from './tipos'
 type Tipo = Ejercicio['tipo']
 
 /** Una serie normal tiene una parte. Si cambiaste de peso a mitad, tiene más. */
-export const partes = (s: Parte & Pick<Serie, 'cambios'>): Parte[] => [{ peso: s.peso, reps: s.reps }, ...(s.cambios ?? [])]
+export const partes = (s: Parte & Pick<Serie, 'cambios'>): Parte[] => [{ peso: s.peso, reps: s.reps }, ...(s.cambios ?? [])].map((p) => (s.corporal && !p.peso ? { ...p, corporal: true } : p))
+
+/** Máquinas y poleas siempre llevan peso. Todo lo demás se puede hacer solo con el cuerpo. */
+export const admiteCorporal = (e: Ejercicio) => e.tipo !== 'peso' || !['Máquina', 'Polea'].includes(e.equipo)
+/** ¿Se hace sin kilos? En un ejercicio de pesas hay que decirlo; en los demás es lo normal. */
+export const esCorporal = (p: Parte, tipo: Tipo) => !p.peso && (tipo !== 'peso' || !!p.corporal)
 
 /** «35 kg × 6 + 30 kg × 4» */
 export function textoSerie(s: Parte & Pick<Serie, 'cambios'>, tipo: Tipo): string {
@@ -16,7 +21,8 @@ export function textoSerie(s: Parte & Pick<Serie, 'cambios'>, tipo: Tipo): strin
 
 function textoParte(s: Parte, tipo: Tipo): string {
   if (tipo === 'tiempo') return s.peso ? `${s.reps} s con ${num(s.peso, 2)} kg` : `${s.reps} s`
-  if (tipo === 'cuerpo' && !s.peso) return `${s.reps} rep.`
+  if (esCorporal(s, tipo)) return `Peso corporal × ${s.reps}`
+  if (tipo === 'cuerpo') return `+${num(s.peso, 2)} kg × ${s.reps}`
   return `${num(s.peso, 2)} kg × ${s.reps}`
 }
 
@@ -26,7 +32,7 @@ export const comparar = (a: Parte, b: Parte) => a.peso - b.peso || a.reps - b.re
 /** La marca más alta. Si cambiaste de peso en una serie, cada parte compite por separado. */
 export function mejorSerie(series: Serie[], tipo: Tipo): Serie | undefined {
   // Con 0 repeticiones no se levantó nada; con 0 kilos, un ejercicio de pesas no tiene marca que comparar.
-  const validas = series.flatMap((s) => partes(s).map((p): Serie => ({ ...s, ...p, cambios: undefined }))).filter((s) => s.hecha && s.reps > 0 && (tipo !== 'peso' || s.peso > 0))
+  const validas = series.flatMap((s) => partes(s).map((p): Serie => ({ ...s, ...p, cambios: undefined }))).filter((s) => s.hecha && s.reps > 0 && (tipo !== 'peso' || s.peso > 0 || s.corporal))
   return validas.reduce<Serie | undefined>((mejor, s) => (!mejor || comparar(s, mejor) > 0 ? s : mejor), undefined)
 }
 

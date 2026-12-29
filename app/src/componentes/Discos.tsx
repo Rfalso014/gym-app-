@@ -8,5 +8,5 @@ export function Discos({ lado }: { lado: number[] }) {
   let x = 100
   const piezas = lado.map((d) => { const [alto, ancho, color] = ASPECTO[d]!; x -= ancho + 2; return { x, alto, ancho, color } })
   const medio = <><rect x={Math.min(x - 14, 60)} y="32" width={160 - Math.min(x - 14, 60)} height="4" rx="2" fill="var(--gris)" /><rect x="101" y="27" width="5" height="14" rx="2" fill="var(--gris)" />{piezas.map((p, i) => <rect key={i} x={p.x} y={34 - p.alto / 2} width={p.ancho} height={p.alto} rx="3" fill={p.color} />)}</>
-  return <svg viewBox="0 0 320 68" aria-hidden className="mx-auto h-15 max-w-full">{medio}<g transform="translate(320 0) scale(-1 1)">{medio}</g></svg>
+  return <svg viewBox="0 0 320 68" aria-hidden className="h-8 min-w-0 shrink">{medio}<g transform="translate(320 0) scale(-1 1)">{medio}</g></svg>
 }

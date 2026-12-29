@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Plus, Search } from 'lucide-react'
+import { Check, ChevronRight, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { bd } from '../datos/bd'
 import { useEjercicios, useImagen } from '../datos/usar'
@@ -34,9 +34,10 @@ const POR_TANDA = 30
 const TODOS = 'Todos'
 const opciones = <T extends string>(lista: readonly T[]) => [TODOS, ...lista].map((v) => ({ valor: v, texto: v })) as { valor: T | typeof TODOS; texto: string }[]
 
-/** Buscador, filtros y lista. Se usa en la biblioteca y al añadir ejercicios a una rutina. */
-export function ListaEjercicios({ alElegir, añadir }: { alElegir: (e: Ejercicio) => void; añadir?: boolean }) {
-  const { todos } = useEjercicios()
+/** Buscador, filtros y lista. `tarjetas`: de dos en dos y con el dibujo grande, para elegir mirando. */
+export function ListaEjercicios({ alElegir, tarjetas, elegidos = [], filtro }: { alElegir: (e: Ejercicio) => void; tarjetas?: boolean; elegidos?: string[]; filtro?: (e: Ejercicio) => boolean }) {
+  const { todos: completa } = useEjercicios()
+  const todos = useMemo(() => (filtro ? completa.filter(filtro) : completa), [completa, filtro])
   const [busqueda, setBusqueda] = useState('')
   const [grupo, setGrupo] = useState<Ejercicio['grupo'] | typeof TODOS>(TODOS)
   const [equipo, setEquipo] = useState<Ejercicio['equipo'] | typeof TODOS>(TODOS)
@@ -50,7 +51,6 @@ export function ListaEjercicios({ alElegir, añadir }: { alElegir: (e: Ejercicio
   // Solo al LLEGAR al final: una tanda por llegada, porque 30 filas siempre lo alejan de la vista
   useEffect(() => { if (alFinal) setCuantos((n) => n + POR_TANDA) }, [alFinal])
 
-  const Icono = añadir ? Plus : ChevronRight
   return (
     <>
       <label className="flex items-center gap-2.5 rounded-2xl bg-carta px-4 text-gris focus-within:ring-2 focus-within:ring-acento">
@@ -66,8 +66,19 @@ export function ListaEjercicios({ alElegir, añadir }: { alElegir: (e: Ejercicio
         </select>
       </label>
       {lista.length === 0 && <p className="rounded-[22px] bg-carta px-6 py-8 text-center text-gris"><strong className="mb-1 block text-lg text-tinta">No hay ejercicios así</strong>Prueba con otro nombre o crea el tuyo.</p>}
-      <ul className="flex flex-col gap-2.5">
-        {lista.slice(0, cuantos).map((e) => (
+      <ul className={tarjetas ? 'grid grid-cols-2 gap-2.5' : 'flex flex-col gap-2.5'}>
+        {lista.slice(0, cuantos).map((e) => tarjetas ? (
+          <li key={e.id} className="min-w-0">
+            <button type="button" onClick={() => alElegir(e)} className={`pulsable relative flex size-full flex-col gap-2 rounded-[22px] p-2 pb-3 text-left ${elegidos.includes(e.id) ? 'bg-verde' : 'bg-carta'}`}>
+              <ImagenEjercicio ejercicio={e} className="h-32 w-full rounded-2xl" />
+              {elegidos.includes(e.id) && <span className="absolute top-3.5 right-3.5 grid size-8 place-items-center rounded-full bg-acento text-sobre"><Check size={19} strokeWidth={3} aria-label="Ya elegido:" /></span>}
+              <span className="min-w-0 px-1.5">
+                <strong className="block text-[15px] leading-snug font-semibold wrap-break-word">{e.nombre}</strong>
+                <span className="text-sm text-gris">{e.grupo}, {e.equipo.toLowerCase()}</span>
+              </span>
+            </button>
+          </li>
+        ) : (
           <li key={e.id}>
             <button type="button" onClick={() => alElegir(e)} className="pulsable flex w-full items-center gap-3.5 rounded-[22px] bg-carta py-2 pr-3.5 pl-2 text-left">
               <ImagenEjercicio ejercicio={e} className="h-[70px] w-[76px]" />
@@ -75,7 +86,7 @@ export function ListaEjercicios({ alElegir, añadir }: { alElegir: (e: Ejercicio
                 <strong className="block text-[17px] leading-snug font-semibold">{e.nombre}</strong>
                 <span className="text-sm text-gris">{e.grupo}, {e.equipo.toLowerCase()}</span>
               </span>
-              <Icono size={22} className={añadir ? 'text-acento' : 'text-gris'} aria-hidden />
+              <ChevronRight size={22} className="text-gris" aria-hidden />
             </button>
           </li>
         ))}

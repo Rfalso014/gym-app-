@@ -4,12 +4,12 @@ import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { Animal } from '../componentes/Animal'
 import { CambiosDePeso } from '../componentes/CambiosDePeso'
-import { Contador } from '../componentes/Contador'
+import { ElegirEjercicio } from '../componentes/ElegirEjercicio'
 import { Hoja } from '../componentes/Hoja'
-import { ListaEjercicios } from '../componentes/ListaEjercicios'
 import { avisar, avisarError, confirmar } from '../componentes/Mensajes'
 import { Montes } from '../componentes/Montes'
 import { Pantalla } from '../componentes/Pantalla'
+import { PesoYReps } from '../componentes/PesoYReps'
 import { TarjetaLogro, TarjetaMaximo } from '../componentes/TarjetaLogro'
 import { Boton, BotonIcono } from '../componentes/ui'
 import { bd } from '../datos/bd'
@@ -79,7 +79,7 @@ export function SesionVista() {
       })}
       <Boton estilo="borde" onClick={() => setAñadiendo(true)}><Plus size={20} aria-hidden />Añadir ejercicio</Boton>
       {editando && <EditarSerie serie={editando} ultima={series.filter((s) => s.ejercicioId === editando.ejercicioId).length === 1} total={series.length} alCerrar={() => setEditando(undefined)} />}
-      {añadiendo && <Hoja titulo="Añadir ejercicio" alCerrar={() => setAñadiendo(false)}><ListaEjercicios añadir alElegir={(x) => añadirEjercicio(id, x.id).then(() => setAñadiendo(false), avisarError)} /></Hoja>}
+      {añadiendo && <ElegirEjercicio elegidos={sesion.ejercicios.map((e) => e.ejercicioId)} alElegir={(x) => void añadirEjercicio(id, x.id).then(() => setAñadiendo(false), avisarError)} alCerrar={() => setAñadiendo(false)} />}
     </Pantalla>
   )
 }
@@ -88,7 +88,7 @@ function EditarSerie({ serie, ultima, total, alCerrar }: { serie: Serie; ultima:
   const [s, setS] = useState(serie)
   const { ver } = useEjercicios()
   const x = ver(serie.ejercicioId)
-  const guardar = () => bd.series.update(s.id, { peso: s.peso, reps: s.reps, cambios: s.cambios }).then(() => { avisar('Serie corregida'); alCerrar() }, avisarError)
+  const guardar = () => bd.series.update(s.id, { peso: s.peso, corporal: s.corporal, reps: s.reps, cambios: s.cambios }).then(() => { avisar('Serie corregida'); alCerrar() }, avisarError)
   function quitar() {
     if (total === 1) return avisar('Es la única serie. Borra el entrenamiento completo.')
     // Sin series, el ejercicio tampoco tiene que aparecer
@@ -96,11 +96,8 @@ function EditarSerie({ serie, ultima, total, alCerrar }: { serie: Serie; ultima:
   }
   return (
     <Hoja titulo={`${x.nombre}, serie ${s.numero}`} alCerrar={alCerrar} pie={<div className="flex gap-2.5"><Boton estilo="peligro" className="flex-1" onClick={quitar}>Quitar</Boton><Boton className="flex-1" onClick={guardar}>Guardar</Boton></div>}>
-      <div className="flex gap-2.5">
-        <Contador etiqueta={x.tipo === 'peso' ? 'kilos' : 'kilos de más'} valor={s.peso} paso={2.5} maximo={1000} alCambiar={(peso) => setS({ ...s, peso })} />
-        <Contador etiqueta={x.tipo === 'tiempo' ? 'segundos' : 'repeticiones'} valor={s.reps} paso={x.tipo === 'tiempo' ? 5 : 1} maximo={3600} entero alCambiar={(reps) => setS({ ...s, reps })} />
-      </div>
-      <CambiosDePeso peso={s.peso} cambios={s.cambios} tipo={x.tipo} alCambiar={(cambios) => setS({ ...s, cambios })} />
+      <PesoYReps siempre fondo="bg-carta" ejercicio={x} valor={s} alPeso={(peso, corporal) => setS({ ...s, peso, corporal })} alReps={(reps) => setS({ ...s, reps })} />
+      {(s.peso > 0 || s.cambios?.length) && <div className="flex flex-col gap-2.5 rounded-[22px] bg-carta p-2.5"><CambiosDePeso peso={s.peso} cambios={s.cambios} tipo={x.tipo} alCambiar={(cambios) => setS({ ...s, cambios })} /></div>}
     </Hoja>
   )
 }

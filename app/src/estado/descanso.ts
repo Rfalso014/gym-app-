@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { leerAjustes } from '../datos/bd'
 import { avisarError } from '../componentes/Mensajes'
-import { callar, prepararAudio, tocar } from './sonidos'
+import { callar, prepararAudio, tocarElegido } from './sonidos'
 import { alCambiarAlarma, cancelarDescanso, estadoAlarma, programarDescanso } from '../nativo/avisos'
 
 export type Descanso = {
@@ -56,9 +56,9 @@ function revisar() {
 }
 
 async function sonar() {
-  const { sonido, sonidoAlarma, vibracion } = await leerAjustes()
+  const { sonido, sonidoAlarma, tonoAlarma, vibracion } = await leerAjustes()
   if (vibracion) navigator.vibrate?.([250, 120, 250, 400, 250, 120, 250])
-  if (sonido) await tocar(sonidoAlarma, 3)
+  if (sonido) await tocarElegido(sonidoAlarma, tonoAlarma)
 }
 
 export const descanso = {

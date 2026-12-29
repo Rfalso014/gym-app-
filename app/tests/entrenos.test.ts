@@ -1,10 +1,11 @@
 import './ayuda'
 import { beforeEach, expect, test } from 'vitest'
 import { bd, guardarAjustes, nuevoId } from '../src/datos/bd'
-import { anotarPasado, añadirEjercicio, añadirSerie, completarSerie, empezar, leerDatos, quitarSerie, revisarObjetivos, terminar, ultimaVez } from '../src/datos/entrenar'
+import { anotarPasado, añadirEjercicio, añadirSerie, cambiarPeso, completarSerie, dejarParaDespues, empezar, leerDatos, quitarSerie, revisarObjetivos, saltarEjercicio, saltarSerie, terminar, ultimaVez } from '../src/datos/entrenar'
 import { discosPorLado, mejorRacha, mejorSerie, rachaSemanas, textoSerie, volumen } from '../src/dominio/entrenos'
 import { avance, insignias, retos } from '../src/dominio/logros'
-import { explicarLogro, historialDeLogros } from '../src/dominio/records'
+import { explicarLogro, historialDeLogros, logroDe } from '../src/dominio/records'
+import { avisoDe } from '../src/dominio/recordatorios'
 import type { Objetivo, Rutina, Serie } from '../src/dominio/tipos'
 
 const rutina: Rutina = { id: 'r', nombre: 'Pecho', dias: [1], ejercicios: [{ ejercicioId: 'press-banca', series: 3, reps: 10, peso: 30, descanso: 90 }, { ejercicioId: 'plancha', series: 1, reps: 45, peso: 0, descanso: 60 }] }
@@ -29,7 +30,7 @@ test('la mejor serie mira el peso y luego las repeticiones', () => {
 
 test('escribe cada serie según su tipo', () => {
   expect(textoSerie({ peso: 32.5, reps: 10 }, 'peso')).toBe('32,5 kg × 10')
-  expect(textoSerie({ peso: 0, reps: 12 }, 'cuerpo')).toBe('12 rep.')
+  expect(textoSerie({ peso: 0, reps: 12 }, 'cuerpo')).toBe('Peso corporal × 12')
   expect(textoSerie({ peso: 0, reps: 45 }, 'tiempo')).toBe('45 s')
 })
 
@@ -109,4 +110,42 @@ test('insignias y retos parten de datos reales', async () => {
   expect(insignias(d).find((i) => i.id === 'primero')).toMatchObject({ tiene: 1, hace: 1 })
   expect(retos(d, hoy).map((r) => r.id)).toEqual(['meta', 'volumen', 'pasos'])
   expect(retos(d, hoy)[0]).toMatchObject({ parte: 0.5, texto: 'Llevas 1. Te falta 1.' })
+})
+
+test('saltar: las series saltadas no se guardan y las demás se vuelven a numerar', async () => {
+  const s = await empezar(rutina)
+  const [una, dos, tres] = (await series(s.id)).filter((x) => x.ejercicioId === 'press-banca')
+  await completarSerie(una!, true)
+  await saltarSerie(dos!)
+  await completarSerie(tres!, true)
+  await dejarParaDespues(s.id, 'press-banca')
+  expect((await bd.sesiones.get(s.id))!.ejercicios.map((e) => e.ejercicioId)).toEqual(['plancha', 'press-banca'])
+  await saltarEjercicio(s.id, 'plancha')
+  await terminar(s.id)
+  expect((await series(s.id)).map((x) => [x.ejercicioId, x.numero])).toEqual([['press-banca', 1], ['press-banca', 2]])
+  expect((await bd.sesiones.get(s.id))!.ejercicios.map((e) => e.ejercicioId)).toEqual(['press-banca'])
+})
+
+test('un ejercicio de pesas con el peso corporal: se recuerda, cuenta repeticiones y no copia kilos', async () => {
+  const con: Rutina = { ...rutina, ejercicios: [{ ejercicioId: 'zancadas', series: 2, reps: 12, peso: 0, corporal: true, descanso: 60 }] }
+  const uno = await empezar(con)
+  const [a] = await series(uno.id)
+  expect(textoSerie(a!, 'peso')).toBe('Peso corporal × 12')
+  await completarSerie(a!, true)
+  await terminar(uno.id)
+  const dos = await empezar({ ...con, ejercicios: [{ ...con.ejercicios[0]!, corporal: undefined }] })
+  const [b, c] = await series(dos.id)
+  expect([b!.corporal, c!.corporal]).toEqual([true, true]) // como la última vez
+  expect(logroDe({ ...b!, reps: 15 }, await bd.series.toArray(), 'peso')).toMatchObject({ tipo: 'reps' })
+  await cambiarPeso(c!, 10)
+  await completarSerie((await bd.series.get(c!.id))!, true)
+  expect(await bd.series.get(b!.id)).toMatchObject({ peso: 0, corporal: true })
+  // Sin la marca, 0 kilos sigue siendo «aún no lo he puesto»
+  expect(textoSerie(serie({ reps: 8 }), 'peso')).toBe('0 kg × 8')
+})
+
+test('el recordatorio dice tu mensaje, o el normal si no hay', () => {
+  expect(avisoDe([])).toBeUndefined()
+  expect(avisoDe([{ nombre: 'Pecho', aviso: '  ' }, { nombre: 'Brazos' }])).toEqual({ titulo: 'Hoy toca entrenar', texto: 'Pecho y Brazos' })
+  expect(avisoDe([{ nombre: 'Espalda', aviso: '¡A por ella!' }])).toEqual({ titulo: 'Hoy toca: Espalda', texto: '¡A por ella!' })
 })

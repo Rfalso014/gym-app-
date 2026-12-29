@@ -44,7 +44,7 @@ Marcar series de calentamiento. Cambiar el volumen de la alarma desde la app.
 
 ## Cambiar el peso (desde la 1.4.0)
 - **Antes de hacer la serie**: `cambiarPeso` cambia esa serie y las siguientes que traían el mismo peso. Si tu rutina es una pirámide (30, 35, 40 kg), las demás no se tocan. Para saberlo, cada serie guarda en `plan` el peso que traía.
-- **A mitad de la serie**: «Cambié de peso a mitad de la serie» añade otra parte, por ejemplo 35 kg × 6 + 30 kg × 4. Se guarda en `cambios`. Los kilos totales suman todas las partes y cada una cuenta por separado para el récord.
+- **A mitad de la serie**: «Bajé el peso» o «Subí el peso» añade otra parte, por ejemplo 35 kg × 6 + 30 kg × 4. Se guarda en `cambios`. Los kilos totales suman todas las partes y cada una cuenta por separado para el récord.
 - Los dos campos son opcionales: las copias de seguridad antiguas siguen valiendo.
 - `Discos.tsx` dibuja los discos que van en cada lado de la barra.
 
@@ -55,3 +55,5 @@ Marcar series de calentamiento. Cambiar el volumen de la alarma desde la app.
 - **`localStorage`**: una nota pequeña que sobrevive al cerrar la app.
 - **Notificación local**: aviso que crea el propio teléfono, sin internet.
 - **Dato derivado**: el que se calcula a partir de otros. Como tu edad: no se guarda, sale de la fecha de nacimiento.
+
+> Desde la 1.8.0 hay cambios en esta parte: saltar series, peso corporal, tonos propios y mensajes de los recordatorios. Están en [15 · Entrenar más simple](15-entrenar-mas-simple.md).

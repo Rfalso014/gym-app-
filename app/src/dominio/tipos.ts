@@ -14,6 +14,8 @@ const fecha = z.number().int().nonnegative() // milisegundos desde 1970, como Da
 /** Día sin hora: «2026-12-23» */
 const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const kilos = z.number().min(0).max(1000)
+/** Un ejercicio de pesas hecho sin peso, solo con tu cuerpo. Sin esta marca, 0 kilos significa «aún no lo he puesto». */
+const corporal = z.boolean().optional()
 
 export const esquemaEjercicio = z.object({
   id,
@@ -34,6 +36,7 @@ export const esquemaEjercicioDeRutina = z.object({
   series: z.number().int().min(1).max(20),
   reps: z.number().int().min(1).max(3600), // segundos si el ejercicio es de tiempo
   peso: kilos,
+  corporal,
   descanso: z.number().int().min(0).max(900),
 })
 export type EjercicioDeRutina = z.infer<typeof esquemaEjercicioDeRutina>
@@ -43,6 +46,8 @@ export const esquemaRutina = z.object({
   nombre: z.string().trim().min(1).max(60),
   dias: z.array(z.number().int().min(0).max(6)), // lunes = 0
   ejercicios: z.array(esquemaEjercicioDeRutina),
+  /** Lo que dice el recordatorio los días de esta rutina. Vacío = el mensaje normal */
+  aviso: z.string().max(200).optional(),
 })
 export type Rutina = z.infer<typeof esquemaRutina>
 
@@ -70,10 +75,13 @@ export const esquemaSerie = z.object({
   plan: kilos.optional(),
   objetivo: z.number().int().min(0).max(3600), // se copia de la rutina: cambiarla no altera el historial
   hecha: z.boolean(),
+  corporal,
+  /** Decidiste no hacerla. No cuenta como pendiente y no se guarda al terminar. */
+  saltada: z.boolean().optional(),
   fecha,
 })
 export type Serie = z.infer<typeof esquemaSerie>
-export type Parte = Pick<Serie, 'peso' | 'reps'>
+export type Parte = Pick<Serie, 'peso' | 'reps' | 'corporal'>
 
 /** Lo más que levantaste una sola vez (1RM). Va aparte de las series: es una prueba, no el entreno de cada día. */
 export const esquemaMaximo = z.object({ id, ejercicioId: id, peso: z.number().positive().max(1000), fecha })
@@ -116,6 +124,12 @@ export type AnimalElegido = (typeof ANIMALES)[number]
 /** Cada sonido es un archivo de public/sonidos con el mismo nombre en minúsculas. */
 export const SONIDOS = ['Campana', 'Silbato', 'Digital', 'Gong', 'Suave'] as const
 export type Sonido = (typeof SONIDOS)[number]
+/** Un tono de tu teléfono, o un audio tuyo. Solo existe en este teléfono: no sirve en otro. */
+const esquemaTono = z.object({ uri: z.string().startsWith('content://').max(1000), nombre: z.string().max(120), origen: z.enum(['telefono', 'audio']) })
+export type Tono = z.infer<typeof esquemaTono>
+/** «Normal» = como suenan los demás avisos de tu teléfono */
+export const SONIDOS_AVISO = ['Normal', ...SONIDOS] as const
+export type SonidoAviso = (typeof SONIDOS_AVISO)[number]
 
 // Los ajustes añadidos después de la primera versión llevan `default`: así una copia antigua se puede restaurar.
 export const esquemaAjustes = z.object({
@@ -140,6 +154,10 @@ export const esquemaAjustes = z.object({
   tarjetas: z.enum(['suaves', 'vivas']).default('suaves'),
   animal: z.enum(ANIMALES).default('Lobo'),
   sonidoAlarma: z.enum(SONIDOS).default('Campana'),
+  /** Si hay tono, manda sobre el sonido */
+  tonoAlarma: esquemaTono.optional(),
+  sonidoRecordatorio: z.enum(SONIDOS_AVISO).default('Normal'),
+  tonoRecordatorio: esquemaTono.optional(),
   /** Ya se vio la bienvenida */
   bienvenida: z.boolean().default(false),
 })
@@ -148,7 +166,7 @@ export type Ajustes = z.infer<typeof esquemaAjustes>
 export const AJUSTES_INICIALES: Ajustes = {
   id: 'ajustes', nombre: '', proposito: '', metaSemanal: 3, metaPasos: 8000, barra: 20, descanso: 90, sonido: true, vibracion: true,
   pantallaEncendida: true, recordatorios: false, horaRecordatorio: '18:00', sensorPasos: false,
-  tema: 'sistema', tono: 158, tarjetas: 'suaves', animal: 'Lobo', sonidoAlarma: 'Campana', bienvenida: false,
+  tema: 'sistema', tono: 158, tarjetas: 'suaves', animal: 'Lobo', sonidoAlarma: 'Campana', sonidoRecordatorio: 'Normal', bienvenida: false,
 }
 
 /** Imagen guardada: «progreso», «perfil» o la foto que pones a un ejercicio. */

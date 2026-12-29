@@ -41,8 +41,8 @@ test('repetir en la serie 2 el récord de la serie 1 no lo cuenta dos veces', ()
 })
 
 test('peso corporal, tiempo y cambios de peso a mitad de la serie', () => {
-  expect(dice(serie(2, 1, 0, 12), [serie(1, 1, 0, 10)], 'cuerpo')).toBe('reps: 2 repeticiones más. Antes: 10 rep.')
-  expect(dice(serie(2, 1, 10, 5), [serie(1, 1, 0, 10)], 'cuerpo')).toBe('peso: 10 kg más. Antes: 10 rep.')
+  expect(dice(serie(2, 1, 0, 12), [serie(1, 1, 0, 10)], 'cuerpo')).toBe('reps: 2 repeticiones más. Antes: Peso corporal × 10')
+  expect(dice(serie(2, 1, 10, 5), [serie(1, 1, 0, 10)], 'cuerpo')).toBe('peso: 10 kg más. Antes: Peso corporal × 10')
   expect(dice(serie(2, 1, 0, 60), [serie(1, 1, 0, 45)], 'tiempo')).toBe('reps: 15 s más. Antes: 45 s')
   expect(dice(serie(2, 1, 50, 5, { cambios: [{ peso: 60, reps: 2 }] }), [serie(1, 1, 50, 5)])).toBe('peso: 10 kg más. Antes: 50 kg × 5')
   expect(masRepeticiones([serie(1, 1, 50, 12), serie(1, 2, 60, 12), serie(1, 3, 80, 3)], 'peso')).toMatchObject({ peso: 60, reps: 12 })

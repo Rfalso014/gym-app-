@@ -3,15 +3,16 @@ import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Contador } from '../componentes/Contador'
-import { Hoja } from '../componentes/Hoja'
-import { ImagenEjercicio, ListaEjercicios } from '../componentes/ListaEjercicios'
+import { ElegirEjercicio } from '../componentes/ElegirEjercicio'
+import { ImagenEjercicio } from '../componentes/ListaEjercicios'
 import { CuerpoTrabajado } from '../componentes/MapaMuscular'
 import { avisar, avisarError, confirmar } from '../componentes/Mensajes'
+import { PesoYReps } from '../componentes/PesoYReps'
 import { Pantalla } from '../componentes/Pantalla'
 import { Boton, BotonIcono, Campo, Titulo } from '../componentes/ui'
 import { bd, nuevoId } from '../datos/bd'
 import { useAjustes, useEjercicios } from '../datos/usar'
-import { minutosAproximados } from '../dominio/entrenos'
+import { esCorporal, minutosAproximados } from '../dominio/entrenos'
 import { INICIALES } from '../dominio/fechas'
 import { num } from '../dominio/numeros'
 import { type EjercicioDeRutina, esquemaRutina, type Rutina } from '../dominio/tipos'
@@ -93,17 +94,16 @@ function Editor({ inicial }: { inicial: Rutina }) {
             <li key={e.ejercicioId} className={`rounded-[22px] p-2.5 transition-colors ${si ? 'bg-melocoton' : 'bg-carta'}`}>
               <button type="button" aria-expanded={si} onClick={() => setAbierto(si ? undefined : e.ejercicioId)} className="flex w-full items-center gap-3 text-left">
                 <ImagenEjercicio ejercicio={x} className="size-16" />
-                <span className="min-w-0 flex-1"><strong className="block text-[17px] leading-snug font-semibold">{x.nombre}</strong><span className={`text-[15px] ${si ? '' : 'text-gris'}`}>{e.series} × {e.reps}{x.tipo === 'tiempo' ? ' s' : ''}{e.peso > 0 && `, ${num(e.peso, 2)} kg`}, descanso {e.descanso} s</span></span>
+                <span className="min-w-0 flex-1"><strong className="block text-[17px] leading-snug font-semibold">{x.nombre}</strong><span className={`text-[15px] ${si ? '' : 'text-gris'}`}>{e.series} × {e.reps}{x.tipo === 'tiempo' ? ' s' : ''}{e.peso > 0 ? `, ${num(e.peso, 2)} kg` : esCorporal(e, x.tipo) && ', peso corporal'}, descanso {e.descanso} s</span></span>
                 <ChevronDown size={22} aria-hidden className={`mr-1.5 shrink-0 transition-transform ${si ? 'rotate-180' : ''}`} />
               </button>
               {si && (
                 <div className="salta flex flex-col gap-2 pt-2.5">
                   <div className="grid grid-cols-2 gap-2">
                     <Contador compacto etiqueta="series" entero paso={1} minimo={1} maximo={20} valor={e.series} alCambiar={(v) => cambiar(i, { series: v })} />
-                    <Contador compacto etiqueta={x.tipo === 'tiempo' ? 'segundos' : 'repeticiones'} entero paso={x.tipo === 'tiempo' ? 5 : 1} minimo={1} maximo={x.tipo === 'tiempo' ? 3600 : 200} valor={e.reps} alCambiar={(reps) => cambiar(i, { reps })} />
-                    <Contador compacto etiqueta={x.tipo === 'peso' ? 'kilos' : 'kilos de más'} paso={2.5} maximo={1000} valor={e.peso} alCambiar={(peso) => cambiar(i, { peso })} />
                     <Contador compacto etiqueta="descanso, s" entero paso={15} maximo={900} valor={e.descanso} alCambiar={(d) => cambiar(i, { descanso: d })} />
                   </div>
+                  <PesoYReps siempre compacto ejercicio={x} valor={e} alPeso={(peso, corporal) => cambiar(i, { peso, corporal })} alReps={(reps) => reps && cambiar(i, { reps })} />
                   <div className="flex gap-2">
                     <BotonIcono etiqueta={`Subir ${x.nombre}`} className="bg-fondo" disabled={i === 0} onClick={() => mover(i, i - 1)}><ArrowUp size={20} aria-hidden /></BotonIcono>
                     <BotonIcono etiqueta={`Bajar ${x.nombre}`} className="bg-fondo" disabled={i === r.ejercicios.length - 1} onClick={() => mover(i, i + 1)}><ArrowDown size={20} aria-hidden /></BotonIcono>
@@ -116,17 +116,12 @@ function Editor({ inicial }: { inicial: Rutina }) {
         })}
       </ul>
       {!r.ejercicios.length && <p className="rounded-[22px] bg-carta p-4.5 text-gris"><strong className="block font-semibold text-tinta">Todavía no hay ejercicios</strong>Añade el primero y ajusta sus series, kilos y descanso.</p>}
-      <Boton estilo="borde" onClick={() => setEligiendo(true)}><Plus size={20} aria-hidden />Añadir ejercicio</Boton>
+      <Boton estilo="borde" onClick={() => setEligiendo(true)}><Plus size={20} aria-hidden />Añadir ejercicios</Boton>
       {r.id && <Boton estilo="peligro" onClick={borrar}>Borrar rutina</Boton>}
       {eligiendo && (
-        <Hoja titulo="Añadir ejercicio" alCerrar={() => setEligiendo(false)}>
-          <ListaEjercicios añadir alElegir={(x) => {
-            if (r.ejercicios.some((e) => e.ejercicioId === x.id)) return avisar('Ya está en la rutina')
-            setR({ ...r, ejercicios: [...r.ejercicios, { ejercicioId: x.id, series: 3, reps: x.tipo === 'tiempo' ? 30 : 10, peso: 0, descanso }] })
-            setAbierto(x.id) // recién añadido: lo normal es ajustarlo
-            setEligiendo(false)
-          }} />
-        </Hoja>
+        <ElegirEjercicio varios titulo="Elige los ejercicios" elegidos={r.ejercicios.map((e) => e.ejercicioId)} alCerrar={() => setEligiendo(false)}
+          alElegir={(x) => setR((b) => ({ ...b, ejercicios: [...b.ejercicios, { ejercicioId: x.id, series: 3, reps: x.tipo === 'tiempo' ? 30 : 10, peso: 0, descanso }] }))}
+          alQuitar={(id) => setR((b) => ({ ...b, ejercicios: b.ejercicios.filter((e) => e.ejercicioId !== id) }))} />
       )}
     </Pantalla>
   )

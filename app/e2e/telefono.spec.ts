@@ -11,6 +11,7 @@ async function simularTelefono(page: Page) {
     w.respuestas = {
       'Alarma.estado': { fin: 0, saltado: false }, 'Alarma.pantallaBloqueada': { permitida: false }, 'Widgets.tomarRuta': {}, 'Widgets.poner': { pedido: false },
       'LocalNotifications.checkPermissions': { display: 'granted' }, 'Telefono.pasosDisponibles': { disponible: true }, 'Telefono.activarPasos': { concedido: true },
+      'Tonos.canalAvisos': { id: 'avisos-1' }, 'Tonos.elegir': { uri: 'content://media/internal/audio/media/7', nombre: 'Amanecer' }, 'Tonos.elegirAudio': { uri: 'content://media/external_primary/audio/media/9', nombre: 'Mi canción' },
       'Telefono.leerPasos': { pasos: [null, null, null, null, null, null, null, null, 1234] },
     }
     w.avisar = (evento: string) => oyentes[evento]?.({})
@@ -18,7 +19,7 @@ async function simularTelefono(page: Page) {
     w.androidBridge = { postMessage() {} }
     w.Capacitor = {
       PluginHeaders: [
-        plugin('Alarma', ['programar', 'cancelar', 'estado', 'pantallaBloqueada', 'permitirPantallaBloqueada']), plugin('Widgets', ['guardar', 'poner', 'tomarRuta']),
+        plugin('Alarma', ['programar', 'cancelar', 'estado', 'pantallaBloqueada', 'permitirPantallaBloqueada']), plugin('Tonos', ['elegir', 'elegirAudio', 'olvidar', 'tocar', 'callar', 'canalAvisos']), plugin('Widgets', ['guardar', 'poner', 'tomarRuta']),
         plugin('Telefono', ['pasosDisponibles', 'activarPasos', 'desactivarPasos', 'leerPasos', 'mantenerEncendida']), plugin('LocalNotifications', ['checkPermissions', 'createChannel', 'deleteChannel', 'cancel', 'schedule']), plugin('App', []),
       ],
       nativePromise: async (p: string, m: string, o: Record<string, unknown>) => {
@@ -43,9 +44,10 @@ test('la alarma de Android recibe la hora, el sonido y lo que toca, y sus botone
   await page.getByRole('button', { name: 'Entrenar sin rutina' }).click()
   await page.getByRole('main').getByRole('button', { name: 'Añadir ejercicio' }).click()
   await page.getByRole('dialog').getByRole('listitem').first().getByRole('button').click()
+  await page.getByRole('button', { name: 'Elegir', exact: true }).click()
   const antes = Date.now()
   await page.getByRole('button', { name: 'Serie 1 hecha' }).click()
-  await expect.poll(() => ultima(page, 'Alarma.programar')).toMatchObject({ total: 90, despues: 'Aperturas en polea, serie 2', sonido: 'Gong', suena: true, vibra: true })
+  await expect.poll(() => ultima(page, 'Alarma.programar')).toMatchObject({ total: 90, despues: 'Aperturas en polea, serie 2', sonido: 'Gong', tono: '', suena: true, vibra: true })
   const { fin } = (await ultima(page, 'Alarma.programar')) as { fin: number }
   expect(fin - antes).toBeGreaterThan(89_000)
 
@@ -84,4 +86,47 @@ test('un widget abre su pantalla, y solo si es una de la app', async ({ page }) 
   await expect(page.getByText(/toca Widgets y busca/)).toBeVisible()
   await expect(page).toHaveURL('/ajustes?ver=widgets')
   await page.screenshot({ path: 'test-results/pantallas/ajustes-android.png', animations: 'disabled' })
+})
+
+test('la alarma puede sonar con un tono del teléfono o con un audio tuyo', async ({ page }) => {
+  await simularTelefono(page)
+  await page.goto('/ajustes?ver=alarma')
+  await page.getByRole('button', { name: 'Un audio tuyo' }).click()
+  await expect(page.getByText('Elegido: Mi canción')).toBeVisible()
+  await expect.poll(() => ultima(page, 'Tonos.tocar')).toMatchObject({ segundos: 5 }) // se oye al elegirlo
+  await page.getByRole('button', { name: 'Un tono de tu teléfono' }).click()
+  await expect(page.getByText('Elegido: Amanecer')).toBeVisible()
+  // La copia del audio que ya no se usa, se borra
+  await expect.poll(() => ultima(page, 'Tonos.olvidar')).toMatchObject({ uri: 'content://media/external_primary/audio/media/9' })
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/pantallas/tono-alarma.png', animations: 'disabled' })
+  await page.goto('/perfil')
+  await expect(page.getByRole('link', { name: /^Alarma del descanso/ })).toContainText('Amanecer')
+  await page.goto('/ajustes?ver=alarma')
+  await page.getByRole('radio', { name: 'Suave' }).click()
+  await expect(page.getByText('Elegido:')).toHaveCount(0)
+})
+
+test('el recordatorio dice tu mensaje el día de esa rutina y suena con tu tono', async ({ page }) => {
+  await simularTelefono(page)
+  await page.goto('/rutinas/nueva')
+  await page.getByLabel('Nombre').fill('Espalda')
+  await page.getByRole('button', { name: 'martes' }).click()
+  await page.getByRole('button', { name: 'Guardar rutina' }).click()
+  await expect(page.getByRole('heading', { name: 'Espalda' })).toBeVisible()
+  await page.goto('/ajustes?ver=avisos')
+  await page.getByRole('switch', { name: /Avisarme/ }).click()
+  await page.getByRole('textbox', { name: /^Espalda/ }).fill('Hoy espalda. ¡A por las dominadas!')
+  type Avisos = { notifications: { title: string; body: string; channelId: string; schedule: { on: { weekday: number } } }[] }
+  await expect.poll(async () => ((await ultima(page, 'LocalNotifications.schedule')) as Avisos | undefined)?.notifications[0]).toMatchObject({ title: 'Hoy toca: Espalda', body: 'Hoy espalda. ¡A por las dominadas!', channelId: 'avisos-1', schedule: { on: { weekday: 3 } } })
+  await page.getByRole('button', { name: /^Tono/ }).click()
+  await page.getByRole('button', { name: 'Un tono de tu teléfono' }).click()
+  await expect.poll(() => ultima(page, 'Tonos.canalAvisos')).toMatchObject({ tono: 'content://media/internal/audio/media/7' })
+  await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
+  await page.screenshot({ path: 'test-results/pantallas/recordatorios.png', animations: 'disabled' })
+  await page.getByRole('button', { name: 'Probar este aviso' }).click()
+  await expect.poll(async () => ((await ultima(page, 'LocalNotifications.schedule')) as Avisos).notifications[0]!.schedule).toBeUndefined()
+  // Editar la rutina no borra el mensaje
+  await page.reload()
+  await expect(page.getByRole('textbox', { name: /^Espalda/ })).toHaveValue('Hoy espalda. ¡A por las dominadas!')
 })

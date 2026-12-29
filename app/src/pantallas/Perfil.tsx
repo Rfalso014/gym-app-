@@ -33,7 +33,7 @@ export function Perfil() {
   // Cada fila dice cómo está puesto: muchas veces no hace falta ni entrar
   const ajustes: [ParteAjustes, LucideIcon, string][] = [
     ['aspecto', Palette, { claro: 'Modo claro', oscuro: 'Modo oscuro', sistema: 'Como tu teléfono' }[a.tema]],
-    ['alarma', Bell, a.sonido ? a.sonidoAlarma : 'Sin sonido'],
+    ['alarma', Bell, a.sonido ? a.tonoAlarma?.nombre ?? a.sonidoAlarma : 'Sin sonido'],
     ['entreno', Dumbbell, `${a.metaSemanal} ${a.metaSemanal === 1 ? 'día' : 'días'} por semana, barra de ${num(a.barra)} kg`],
     ['avisos', CalendarDays, a.recordatorios ? `A las ${a.horaRecordatorio}` : 'Apagados'],
     ...(enAndroid ? [['widgets', LayoutGrid, 'Para la pantalla de inicio'] as [ParteAjustes, LucideIcon, string]] : []),

@@ -49,7 +49,8 @@ export function Mensajes() {
           {pregunta.texto && <p className="leading-relaxed text-gris">{pregunta.texto}</p>}
         </Hoja>
       )}
-      <div ref={caja} popover="manual" role="status" className="pointer-events-none fixed inset-x-5 top-auto h-fit w-auto overflow-visible bg-transparent bottom-[calc(92px+env(safe-area-inset-bottom))] z-50 mx-auto max-w-md">
+      {/* Arriba: abajo están siempre los botones importantes */}
+      <div ref={caja} popover="manual" role="status" className="pointer-events-none fixed inset-x-5 bottom-auto h-fit w-auto overflow-visible bg-transparent top-[calc(14px+env(safe-area-inset-top))] z-50 mx-auto max-w-md">
         {aviso && <p className="salta rounded-2xl bg-tinta px-5 py-3.5 text-center text-[15px] font-semibold text-fondo">{aviso}</p>}
       </div>
     </>

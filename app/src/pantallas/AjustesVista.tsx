@@ -2,12 +2,13 @@ import { CalendarDays, Footprints, Moon, Smartphone, Sun, Target } from 'lucide-
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
 import { TarjetaVersion } from '../componentes/Actualizacion'
-import { ElegirDias, ElegirSonido } from '../componentes/Elegir'
+import { ElegirAlarma, ElegirDias } from '../componentes/Elegir'
 import { ElegirColor } from '../componentes/ElegirColor'
 import { FilaEnlace } from '../componentes/Enlaces'
 import { avisar, avisarError, confirmar } from '../componentes/Mensajes'
+import { Recordatorios } from '../componentes/Recordatorios'
 import { Pantalla } from '../componentes/Pantalla'
-import { Boton, Campo, CampoNumero, Fichas, Interruptor, Titulo } from '../componentes/ui'
+import { Boton, CampoNumero, Fichas, Interruptor, Titulo } from '../componentes/ui'
 import { guardarAjustes } from '../datos/bd'
 import { crearCopia, leerCopia, restaurar } from '../datos/copia'
 import { useAjustes } from '../datos/usar'
@@ -15,8 +16,7 @@ import { claveDia, cuando } from '../dominio/fechas'
 import { num } from '../dominio/numeros'
 import type { Ajustes } from '../dominio/tipos'
 import { entregarArchivo } from '../nativo/archivos'
-import { actualizarRecordatorios, permitirAvisos, permitirBloqueado, seVeBloqueado } from '../nativo/avisos'
-import { enAndroid } from '../nativo/telefono'
+import { actualizarRecordatorios, permitirBloqueado, seVeBloqueado } from '../nativo/avisos'
 import { ponerWidget, type TipoWidget } from '../nativo/widgets'
 
 const guardar = (c: Partial<Ajustes>) => void guardarAjustes(c).catch(avisarError)
@@ -49,7 +49,7 @@ export function AjustesVista() {
       )}
       {parte === 'alarma' && (
         <>
-          <ElegirSonido elegido={a.sonidoAlarma} />
+          <ElegirAlarma ajustes={a} />
           <div className={TARJETA}>
             <Interruptor titulo="Sonido" activo={a.sonido} alCambiar={(v) => guardar({ sonido: v })} />
             <Interruptor titulo="Vibración" activo={a.vibracion} alCambiar={(v) => guardar({ vibracion: v })} />
@@ -65,7 +65,7 @@ export function AjustesVista() {
           <div className={TARJETA}><Interruptor titulo="Pantalla encendida al entrenar" activo={a.pantallaEncendida} alCambiar={(v) => guardar({ pantallaEncendida: v })} /></div>
         </>
       )}
-      {parte === 'avisos' && <Avisos a={a} />}
+      {parte === 'avisos' && <Recordatorios a={a} />}
       {parte === 'widgets' && <Widgets />}
       {parte === 'copia' && <Copia ultima={a.ultimaCopia} />}
       {parte === 'version' && <TarjetaVersion />}
@@ -103,22 +103,6 @@ function Widgets() {
   )
 }
 
-function Avisos({ a }: { a: Ajustes }) {
-  async function cambiar(c: Partial<Ajustes>) {
-    try {
-      if (c.recordatorios && enAndroid && !(await permitirAvisos())) return avisar('Los avisos están bloqueados. Actívalos en los ajustes de Android.')
-      await guardarAjustes(c)
-      await actualizarRecordatorios()
-    } catch (e) { avisarError(e) }
-  }
-  return (
-    <section className="flex flex-col gap-3">
-      <div className={TARJETA}><Interruptor titulo="Avisarme los días de entreno" texto="Según los días de tus rutinas" activo={a.recordatorios} alCambiar={(v) => cambiar({ recordatorios: v })} /></div>
-      {a.recordatorios && <Campo etiqueta="Hora" type="time" value={a.horaRecordatorio} onChange={(e) => { if (e.target.value) void cambiar({ horaRecordatorio: e.target.value }) }} />}
-    </section>
-  )
-}
-
 function Copia({ ultima }: { ultima?: number }) {
   const campo = useRef<HTMLInputElement>(null)
   const [ocupado, setOcupado] = useState(false)
@@ -135,8 +119,8 @@ function Copia({ ultima }: { ultima?: number }) {
     const si = await confirmar({ titulo: '¿Restaurar esta copia?', texto: `Es del ${cuando(new Date(copia.fecha)).toLowerCase()} y tiene ${copia.sesiones.length} entrenamientos. Reemplaza todo lo que hay ahora en la app.`, boton: 'Restaurar', peligro: true })
     if (!si) return
     await restaurar(copia)
-    // El permiso de pasos pertenece a cada teléfono: en uno nuevo hay que volver a concederlo
-    await guardarAjustes({ sensorPasos: false })
+    // El permiso de pasos y los tonos pertenecen a cada teléfono: en uno nuevo hay que volver a elegirlos
+    await guardarAjustes({ sensorPasos: false, tonoAlarma: undefined, tonoRecordatorio: undefined })
     await actualizarRecordatorios()
     avisar('Copia restaurada')
   })

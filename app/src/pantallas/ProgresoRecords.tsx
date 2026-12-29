@@ -2,9 +2,8 @@ import { ChevronRight, Plus } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { HojaMaximo } from '../componentes/HojaMaximo'
-import { Hoja } from '../componentes/Hoja'
-import { ImagenEjercicio, ListaEjercicios } from '../componentes/ListaEjercicios'
-import { avisar } from '../componentes/Mensajes'
+import { ElegirEjercicio } from '../componentes/ElegirEjercicio'
+import { ImagenEjercicio } from '../componentes/ListaEjercicios'
 import { Boton, Fichas, Titulo } from '../componentes/ui'
 import { UltimosLogros, ultimosLogros } from '../componentes/UltimosLogros'
 import { useEjercicios } from '../datos/usar'
@@ -17,6 +16,8 @@ import { type Ejercicio, EQUIPOS } from '../dominio/tipos'
 
 const TODOS = 'Todos'
 const POCOS = 5
+/** Los que se miden en segundos no tienen máximo de kilos */
+const conKilos = (e: Ejercicio) => e.tipo !== 'tiempo'
 
 /** Los dos récords, cada uno en su sitio: lo que levantas una vez y lo que haces en tus series. */
 export function ProgresoRecords({ d }: { d: Datos }) {
@@ -54,15 +55,7 @@ export function ProgresoRecords({ d }: { d: Datos }) {
       <Lista titulo="En serie" texto="Tu serie más pesada de cada ejercicio. Se calculan solos." vacio="Termina un entrenamiento y aparecerán aquí."
         filas={enSerie.filter(elegidos).map(({ x, s }) => <Fila key={x.id} ejercicio={x} valor={textoSerie(s, x.tipo)} fecha={s.fecha} alPulsar={() => void navegar(`/ejercicios/${x.id}`)} />)} />
 
-      {eligiendo && (
-        <Hoja titulo="¿En qué ejercicio?" alCerrar={() => setEligiendo(false)}>
-          <ListaEjercicios añadir alElegir={(x) => {
-            if (x.tipo === 'tiempo') return avisar('Ese ejercicio se mide en segundos: no tiene máximo de kilos')
-            setEligiendo(false)
-            setProbando(x)
-          }} />
-        </Hoja>
-      )}
+      {eligiendo && <ElegirEjercicio titulo="¿En qué ejercicio?" filtro={conKilos} alElegir={(x) => { setEligiendo(false); setProbando(x) }} alCerrar={() => setEligiendo(false)} />}
       {probando && <HojaMaximo ejercicio={probando} masPesado={pesada(probando.id)?.peso} alCerrar={() => setProbando(undefined)} />}
     </>
   )

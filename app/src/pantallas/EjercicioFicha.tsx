@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { PanelAnimacion } from '../componentes/Animacion'
 import { BotonFoto } from '../componentes/BotonFoto'
+import { Pasos } from '../componentes/ComoSeHace'
 import { Hoja } from '../componentes/Hoja'
 import { MapaMuscular } from '../componentes/MapaMuscular'
 import { avisar, avisarError, confirmar } from '../componentes/Mensajes'
@@ -16,7 +17,6 @@ import { useEjercicios, useImagen } from '../datos/usar'
 import { animacionDe } from '../dominio/catalogo'
 import { porSesion, textoSerie } from '../dominio/entrenos'
 import { cuando } from '../dominio/fechas'
-import { usePasosExternos } from '../nativo/animaciones'
 import { enAndroid } from '../nativo/telefono'
 
 export function EjercicioFicha() {
@@ -30,9 +30,6 @@ export function EjercicioFicha() {
   const url = useImagen(foto?.imagen)
   const series = useLiveQuery(() => bd.series.where('ejercicioId').equals(id).filter((s) => s.hecha).toArray(), [id]) ?? []
   const codigo = animacionDe(id)
-  // Los ejercicios que vienen de ExerciseDB no traen texto: se descarga del servicio, que está en inglés
-  const externos = usePasosExternos(e.instrucciones.length ? undefined : codigo).dato
-  const pasos = e.instrucciones.length ? e.instrucciones : externos ?? []
 
   // Una sola foto por ejercicio: la nueva sustituye a la anterior
   const ponerFoto = (imagen: Blob) => bd.transaction('rw', bd.fotos, async () => {
@@ -55,14 +52,7 @@ export function EjercicioFicha() {
         <Titulo>Músculos</Titulo>
         <MapaMuscular principal={e.grupo} secundarios={e.secundarios} />
       </section>
-      {pasos.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <Titulo extra={externos && 'En inglés'}>Cómo se hace</Titulo>
-          <ol lang={externos && 'en'} className="flex flex-col gap-3">
-            {pasos.map((paso, i) => <li key={i} className="flex gap-3.5 leading-relaxed"><strong className="w-5 shrink-0 text-xl font-semibold text-acento">{i + 1}</strong><span className="pt-0.5">{paso}</span></li>)}
-          </ol>
-        </section>
-      )}
+      <Pasos ejercicio={e} />
       <section className="flex flex-col gap-3">
         <Titulo>Tus últimas veces</Titulo>
         {series.length === 0 ? <p className="rounded-[18px] bg-carta p-4.5 text-gris">Todavía no lo has hecho.</p> : (

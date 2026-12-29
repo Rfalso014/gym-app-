@@ -8,6 +8,7 @@ import { seguirPasos } from './datos/pasos'
 import { leerAjustes } from './datos/bd'
 import { ponerTema } from './estado/tema'
 import { useBuscarVersion } from './nativo/actualizaciones'
+import { actualizarRecordatorios } from './nativo/avisos'
 import { useBotonAtras } from './nativo/botonAtras'
 import { useRutaPedida, useWidgets } from './nativo/widgets'
 import { AjustesVista } from './pantallas/AjustesVista'
@@ -39,6 +40,8 @@ function useTema() {
 function Contenido() {
   useBotonAtras()
   useEffect(seguirPasos, [])
+  // Al abrir: si la app se actualizó, los avisos programados por la versión anterior pasan al tono y mensaje de ahora
+  useEffect(() => void actualizarRecordatorios().catch(console.warn), [])
   useWidgets()
   useRutaPedida()
   useBuscarVersion()
