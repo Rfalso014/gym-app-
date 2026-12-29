@@ -1,9 +1,9 @@
 import paquete from '../../package.json'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Bell, CalendarDays, Camera, Dumbbell, Info, LayoutGrid, type LucideIcon, Palette, PawPrint, RefreshCw, ShieldCheck, Smartphone, UserRound } from 'lucide-react'
+import { Bell, CalendarDays, Camera, Dumbbell, Info, LayoutGrid, type LucideIcon, Palette, PersonStanding, RefreshCw, ShieldCheck, Smartphone, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Animal, ElegirAnimal } from '../componentes/Animal'
+import { Figura } from '../componentes/Figura'
 import { Avatar, ponerFotoPerfil, useFotoPerfil } from '../componentes/Avatar'
 import { BotonFoto } from '../componentes/BotonFoto'
 import { FilaEnlace } from '../componentes/Enlaces'
@@ -26,7 +26,7 @@ export function Perfil() {
   const navegar = useNavigate()
   // Sin valor mientras se lee: si no, los campos de texto se crearían vacíos
   const a = useLiveQuery(leerAjustes)
-  const [hoja, setHoja] = useState<'datos' | 'animal'>()
+  const [hoja, setHoja] = useState<'datos'>()
   const foto = useFotoPerfil()
   if (!a) return null
   const anios = edad(a.nacimiento)
@@ -44,10 +44,10 @@ export function Perfil() {
   return (
     <Pantalla titulo="Perfil">
       <section className="relative overflow-hidden rounded-[22px] bg-verde p-4.5">
-        <Animal cual={a.animal} className="absolute right-2.5 bottom-2 w-36" />
+        <Figura de={a.companero} className="absolute right-2.5 bottom-2 w-34" />
         <div className="relative flex items-center gap-3.5">
           <Avatar className="size-21 bg-fondo" />
-          <div className="max-w-36 min-w-0">
+          <div className="max-w-28 min-w-0">
             <h2 className="text-2xl leading-tight font-semibold wrap-break-word">{a.nombre || 'Tu nombre'}</h2>
             {anios !== undefined && <p className="font-medium">{anios} {anios === 1 ? 'año' : 'años'}</p>}
             {a.proposito && <p className="line-clamp-2 text-[15px]">{a.proposito}</p>}
@@ -60,7 +60,7 @@ export function Perfil() {
         <Titulo>Tú</Titulo>
         <div className={TARJETA}>
           <FilaEnlace Icono={UserRound} titulo="Tus datos" texto="Nombre, nacimiento y propósito" alPulsar={() => setHoja('datos')} />
-          <FilaEnlace Icono={PawPrint} titulo="Tu compañero" texto={a.animal} alPulsar={() => setHoja('animal')} />
+          <FilaEnlace Icono={PersonStanding} titulo="Tu compañero" texto={a.companero.nombre || 'Cámbialo a tu gusto'} ruta="/companero" />
         </div>
       </section>
       <section className="flex flex-col gap-3">
@@ -77,11 +77,6 @@ export function Perfil() {
           <Campo etiqueta="Nombre" maxLength={40} defaultValue={a.nombre} onChange={(e) => guardar({ nombre: e.target.value.trim() })} />
           <Campo etiqueta="Fecha de nacimiento" type="date" max={claveDia(new Date())} defaultValue={a.nacimiento} onChange={(e) => guardar({ nacimiento: e.target.value || undefined })} />
           <Campo etiqueta="¿Qué quieres conseguir?" maxLength={200} defaultValue={a.proposito} onChange={(e) => guardar({ proposito: e.target.value })} />
-        </Hoja>
-      )}
-      {hoja === 'animal' && (
-        <Hoja titulo="Elige tu compañero" alCerrar={() => setHoja(undefined)} pie={<Boton className="w-full" onClick={() => setHoja(undefined)}>Listo</Boton>}>
-          <ElegirAnimal elegido={a.animal} alElegir={(animal) => guardar({ animal })} />
         </Hoja>
       )}
     </Pantalla>

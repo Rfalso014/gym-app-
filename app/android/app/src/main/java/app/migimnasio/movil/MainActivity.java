@@ -24,6 +24,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TonosPlugin.class);
         registerPlugin(RecordatoriosPlugin.class);
         registerPlugin(WidgetsPlugin.class);
+        registerPlugin(RetratosPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Con estado guardado, Android está rehaciendo la pantalla: esa orden ya se cumplió

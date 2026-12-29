@@ -461,7 +461,7 @@ test('la barra de navegación no se mueve al deslizar', async ({ page }) => {
   await page.getByRole('button', { name: 'Terminar', exact: true }).click()
   await expect(h1(page)).toHaveText('¡Bien hecho!') // con datos, Progreso enseña sus gráficas
   await page.setViewportSize({ width: 360, height: 640 })
-  for (const ruta of ['/', '/rutinas', '/ejercicios', '/progreso', '/progreso?ver=records', '/progreso?ver=cuerpo', '/objetivos', '/perfil', '/pasos', '/calendario', '/ajustes?ver=aspecto']) {
+  for (const ruta of ['/', '/rutinas', '/ejercicios', '/progreso', '/progreso?ver=records', '/progreso?ver=cuerpo', '/objetivos', '/perfil', '/companero', '/pasos', '/calendario', '/ajustes?ver=aspecto']) {
     await page.goto(ruta)
     await expect(h1(page)).toBeVisible()
     await page.waitForTimeout(400)

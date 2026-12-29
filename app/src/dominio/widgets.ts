@@ -1,4 +1,5 @@
 // Resumen que leen los widgets de Android. El otro lado es ResumenWidgets.java: si cambias un nombre aquí, cámbialo allí.
+import { claveDe } from './companero'
 import { diasEntrenados, minutosAproximados, musculoPrincipal } from './entrenos'
 import { claveDia, semanaDe } from './fechas'
 import { avance, type Datos, describirObjetivo, totalPasos, valorActual } from './logros'
@@ -6,7 +7,8 @@ import { num } from './numeros'
 import type { Ejercicio, Grupo, Objetivo, Rutina } from './tipos'
 
 export type ResumenWidgets = {
-  animal: string
+  /** Qué imágenes son las de tu aspecto: ver nativo/retratos.ts */
+  clave: string
   enCurso: boolean
   /** De lunes a domingo. El widget elige el día: así cambia a medianoche aunque no abras la app. */
   rutinas: ({ nombre: string; detalle: string; musculo?: Grupo } | null)[]
@@ -26,7 +28,7 @@ export function resumenWidgets(d: Datos, rutinas: Rutina[], objetivos: Objetivo[
     meta = { nombre, valor: actual === undefined ? '–' : `${num(actual)} ${unidad}`, texto: `Meta: ${num(o.meta)} ${unidad}`, parte: avance(o, actual) }
   }
   return {
-    animal: d.ajustes.animal,
+    clave: claveDe(d.ajustes.companero),
     enCurso: d.sesiones.some((s) => s.fin === undefined),
     rutinas: Array.from({ length: 7 }, (_, dia) => {
       const suyas = rutinas.filter((r) => r.dias.includes(dia))

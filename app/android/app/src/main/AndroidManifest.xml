@@ -65,9 +65,9 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_hoy" />
         </receiver>
-        <receiver android:name=".Widgets$DeAnimal" android:exported="false" android:label="Tu animal">
+        <receiver android:name=".Widgets$DeAnimal" android:exported="false" android:label="Tu compañero">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_animal" />
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_companero" />
         </receiver>
         <receiver android:name=".Widgets$DePasos" android:exported="false" android:label="Pasos">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

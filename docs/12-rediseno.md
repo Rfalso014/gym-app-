@@ -1,14 +1,14 @@
 # Etapa 12: diseño «Sendero», bienvenida y modo oscuro
 
 ## Resumen
-Colores nuevos, tarjetas grandes, un animal que te acompaña y una bienvenida la primera vez. También hay modo oscuro y edad.
+Colores nuevos, tarjetas grandes, un compañero que te acompaña y una bienvenida la primera vez. También hay modo oscuro y edad.
 
 ## Cómo funciona
 | Archivo | Qué hace |
 |---|---|
 | `pantallas/Bienvenida.tsx` | Tres láminas de introducción y cinco pasos de datos. Todo se puede saltar |
 | `dominio/plantillas.ts` | Las primeras rutinas, según tus días y lo que buscas |
-| `componentes/Animal.tsx` | Los animales y cómo elegirlos |
+| `componentes/Figura.tsx` | Tu compañero |
 | `componentes/Montes.tsx` | Las montañas de Inicio, del descanso y del final |
 | `estado/tema.ts` | Claro, oscuro o automático |
 | `tema/tema.css` | Los colores de cada modo y las animaciones |
@@ -24,7 +24,7 @@ Colores nuevos, tarjetas grandes, un animal que te acompaña y una bienvenida la
 ## Cómo probarlo
 1. En Perfil, pulsa «Ver la introducción».
 2. En Perfil → Aspecto y color, cambia entre claro y oscuro.
-3. En Perfil → Tu compañero, elige otro animal y vuelve a Inicio.
+3. En Perfil → Tu compañero, elige otra persona y vuelve a Inicio.
 
 Pruebas automáticas: `tests/novedades.test.ts` y `e2e/bienvenida.spec.ts`.
 

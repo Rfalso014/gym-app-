@@ -47,7 +47,7 @@ export function Recordatorios({ a }: { a: Ajustes }) {
           <div className="rounded-[22px] bg-carta px-4 py-1"><FilaEnlace Icono={Volume2} titulo="Tono" texto={a.tonoRecordatorio?.nombre ?? (a.sonidoRecordatorio === 'Normal' ? 'El normal de tu teléfono' : a.sonidoRecordatorio)} alPulsar={() => setEligiendo(true)} /></div>
           <section className="flex flex-col gap-3">
             <Titulo>Tus mensajes</Titulo>
-            <p className="-mt-1 text-sm text-gris">Mejor cortos: Android los enseña en una sola línea, encima de tu animal.</p>
+            <p className="-mt-1 text-sm text-gris">Mejor cortos: Android los enseña en una sola línea, encima de tu compañero.</p>
             {rutinas?.map((r) => <Mensaje key={r.id} rutina={r} alProbar={() => void probar(r)} />)}
             {rutinas?.length === 0 && (
               <div className="flex flex-col gap-3 rounded-[22px] bg-carta p-4.5"><p className="text-gris">Ninguna rutina tiene días. Ponle días a una y aquí podrás escribir su mensaje.</p><Boton onClick={() => void navegar('/rutinas')}>Ver rutinas</Boton></div>

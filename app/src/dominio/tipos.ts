@@ -119,8 +119,63 @@ export const esquemaObjetivo = z.object({
 })
 export type Objetivo = z.infer<typeof esquemaObjetivo>
 
-export const ANIMALES = ['Lobo', 'Oso', 'León', 'Toro', 'Águila', 'Gato'] as const
-export type AnimalElegido = (typeof ANIMALES)[number]
+// Lo que se puede cambiar de tu compañero. El color de cada nombre está en dominio/companero.ts.
+export const FIGURAS = ['Hombre', 'Mujer'] as const
+export const CUERPOS = ['Ágil', 'Fuerte', 'Enorme'] as const
+export const PIELES = ['Muy clara', 'Clara', 'Trigueña', 'Morena', 'Oscura', 'Muy oscura'] as const
+export const PEINADOS = ['Corto', 'Puntas', 'Tupé', 'Rizado', 'Afro', 'Cresta', 'Rapado', 'Calvo', 'Melena', 'Media melena', 'Coleta', 'Dos coletas', 'Moños'] as const
+export const PELOS = ['Negro', 'Castaño', 'Rubio', 'Pelirrojo', 'Blanco', 'Azul', 'Morado', 'Rosa', 'Turquesa'] as const
+export const BARBAS = ['Nada', 'Bigote', 'Perilla', 'Corta', 'Larga'] as const
+export const OJOS = ['Cuadrados', 'Redondos', 'Grandes', 'Rayita'] as const
+export const CEJAS = ['Nada', 'Rectas', 'Gruesas', 'Decididas'] as const
+export const BOCAS = ['Seria', 'Sonrisa', 'Dientes', 'De lado'] as const
+export const NARICES = ['Nada', 'Cuadrada', 'Larga'] as const
+export const MARCAS = ['Nada', 'Mejillas', 'Pecas', 'Tirita', 'Cicatriz'] as const
+/** La cara que pone al apretar */
+export const GESTOS = ['Esfuerzo', 'Tranquilo'] as const
+export const CARAS = ['Nada', 'Gafas de sol', 'Gafas', 'Antifaz', 'Máscara'] as const
+export const CABEZAS = ['Nada', 'Cinta', 'Gorra', 'Gorro', 'Capucha', 'Auriculares', 'Corona'] as const
+export const CUELLOS = ['Nada', 'Cadena', 'Medalla'] as const
+export const ROPA_ARRIBA = ['Sin camiseta', 'Tirantes', 'Camiseta', 'Sudadera'] as const
+export const DIBUJOS = ['Liso', 'Franja', 'Estrella', 'Rayo', 'Corazón', 'Número'] as const
+export const ROPA_ABAJO = ['Corto', 'Largo', 'Falda'] as const
+export const TINTES = ['Verde', 'Turquesa', 'Azul', 'Morado', 'Rosa', 'Rojo', 'Naranja', 'Amarillo', 'Negro', 'Blanco'] as const
+export const esquemaCompanero = z.object({
+  nombre: z.string().max(20).default(''),
+  figura: z.enum(FIGURAS).default('Hombre'),
+  cuerpo: z.enum(CUERPOS).default('Fuerte'),
+  piel: z.enum(PIELES).default('Clara'),
+  peinado: z.enum(PEINADOS).default('Puntas'),
+  pelo: z.enum(PELOS).default('Castaño'),
+  barba: z.enum(BARBAS).default('Nada'),
+  ojos: z.enum(OJOS).default('Cuadrados'),
+  pestanas: z.boolean().default(false),
+  cejas: z.enum(CEJAS).default('Nada'),
+  nariz: z.enum(NARICES).default('Nada'),
+  boca: z.enum(BOCAS).default('Seria'),
+  marca: z.enum(MARCAS).default('Nada'),
+  gesto: z.enum(GESTOS).default('Esfuerzo'),
+  cara: z.enum(CARAS).default('Nada'),
+  cabeza: z.enum(CABEZAS).default('Nada'),
+  cuello: z.enum(CUELLOS).default('Nada'),
+  /** Sin camiseta, la mujer lleva un top deportivo */
+  arriba: z.enum(ROPA_ARRIBA).default('Tirantes'),
+  dibujo: z.enum(DIBUJOS).default('Rayo'),
+  abajo: z.enum(ROPA_ABAJO).default('Corto'),
+  colorArriba: z.enum(TINTES).default('Azul'),
+  colorDibujo: z.enum(TINTES).default('Amarillo'),
+  colorAbajo: z.enum(TINTES).default('Negro'),
+  colorCalcetines: z.enum(TINTES).default('Blanco'),
+  colorZapatillas: z.enum(TINTES).default('Rojo'),
+  /** Muñequeras, guantes, gorros, auriculares, máscara y capa */
+  colorExtras: z.enum(TINTES).default('Rojo'),
+  munequeras: z.boolean().default(true),
+  guantes: z.boolean().default(false),
+  cinturon: z.boolean().default(false),
+  capa: z.boolean().default(false),
+})
+export type Companero = z.infer<typeof esquemaCompanero>
+export const COMPANERO_INICIAL: Companero = esquemaCompanero.parse({})
 /** Cada sonido es un archivo de public/sonidos con el mismo nombre en minúsculas. */
 export const SONIDOS = ['Campana', 'Silbato', 'Digital', 'Gong', 'Suave'] as const
 export type Sonido = (typeof SONIDOS)[number]
@@ -152,7 +207,8 @@ export const esquemaAjustes = z.object({
   /** Color de la app: de 0 a 359, una vuelta por todos los colores */
   tono: z.number().int().min(0).max(359).default(158),
   tarjetas: z.enum(['suaves', 'vivas']).default('suaves'),
-  animal: z.enum(ANIMALES).default('Lobo'),
+  /** Cómo es la persona que te acompaña */
+  companero: esquemaCompanero.default(COMPANERO_INICIAL),
   sonidoAlarma: z.enum(SONIDOS).default('Campana'),
   /** Si hay tono, manda sobre el sonido */
   tonoAlarma: esquemaTono.optional(),
@@ -166,7 +222,7 @@ export type Ajustes = z.infer<typeof esquemaAjustes>
 export const AJUSTES_INICIALES: Ajustes = {
   id: 'ajustes', nombre: '', proposito: '', metaSemanal: 3, metaPasos: 8000, barra: 20, descanso: 90, sonido: true, vibracion: true,
   pantallaEncendida: true, recordatorios: false, horaRecordatorio: '18:00', sensorPasos: false,
-  tema: 'sistema', tono: 158, tarjetas: 'suaves', animal: 'Lobo', sonidoAlarma: 'Campana', sonidoRecordatorio: 'Normal', bienvenida: false,
+  tema: 'sistema', tono: 158, tarjetas: 'suaves', companero: COMPANERO_INICIAL, sonidoAlarma: 'Campana', sonidoRecordatorio: 'Normal', bienvenida: false,
 }
 
 /** Imagen guardada: «progreso», «perfil» o la foto que pones a un ejercicio. */

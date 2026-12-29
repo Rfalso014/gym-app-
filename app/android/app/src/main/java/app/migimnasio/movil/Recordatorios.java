@@ -7,8 +7,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.drawable.Icon;
 import android.os.Build;
 import androidx.core.app.NotificationCompat;
 import java.time.LocalDate;
@@ -21,7 +19,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * El recordatorio de los días de entreno, con tu animal enseñando el músculo que toca.
+ * El recordatorio de los días de entreno, con tu compañero enseñando el músculo que toca.
  * La app deja escrito qué decir cada día (nativo/avisos.ts) y Android lo muestra aunque esté cerrada.
  * Solo hay una alarma puesta: la del próximo aviso. Al sonar, pone la siguiente.
  */
@@ -36,7 +34,7 @@ final class Recordatorios {
 
     private Recordatorios() {}
 
-    /** `texto`: { hora, canal, animal, dias: [siete avisos o null, de lunes a domingo] }. Vacío = recordatorios apagados. */
+    /** `texto`: { hora, canal, clave, dias: [siete avisos o null, de lunes a domingo] }. Vacío = recordatorios apagados. */
     static void guardar(Context c, String texto) throws JSONException {
         new JSONObject(texto); // si no es válido, falla aquí y se conserva el anterior
         datos(c).edit().putString("plan", texto).apply();
@@ -108,20 +106,17 @@ final class Recordatorios {
 
     /** `dia` negativo = es una prueba: sin botones, porque no hay nada que empezar ni que posponer. */
     static void mostrar(Context c, int id, JSONObject plan, JSONObject aviso, int dia) {
-        String animal = plan.optString("animal"), texto = aviso.optString("texto");
-        int escena = Animales.imagen(c, Animales.AVISO, animal, aviso.optString("musculo"));
+        String clave = plan.optString("clave"), texto = aviso.optString("texto");
         NotificationCompat.BigPictureStyle foto = new NotificationCompat.BigPictureStyle()
             .setSummaryText(texto)
-            .bigLargeIcon((Bitmap) null); // abierto ya se ve el animal entero: la cara sobra
-        // Desde Android 12 la imagen se mueve. Antes, se ve quieta la primera, que ya enseña el músculo.
-        if (Build.VERSION.SDK_INT >= 31) foto.bigPicture(Icon.createWithResource(c, escena)).setContentDescription(animal + ": " + aviso.optString("musculo"));
-        else foto.bigPicture(BitmapFactory.decodeResource(c.getResources(), escena));
+            .bigLargeIcon((Bitmap) null); // abierto ya se ve la figura entera: la cara sobra
+        Retratos.ponerEscena(c, foto, clave, aviso.optString("musculo"));
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, plan.optString("canal"))
             .setSmallIcon(R.drawable.ic_aviso)
             .setColor(VERDE)
             .setContentTitle(aviso.optString("titulo"))
             .setContentText(texto)
-            .setLargeIcon(BitmapFactory.decodeResource(c.getResources(), Animales.cara(c, animal)))
+            .setLargeIcon(Retratos.cara(c, clave))
             .setStyle(foto)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_HIGH)

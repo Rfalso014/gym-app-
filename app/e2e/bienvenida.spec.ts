@@ -32,7 +32,7 @@ test('la primera vez pide los datos, crea rutinas y no vuelve a aparecer', async
   await page.getByRole('group', { name: 'Días por semana' }).getByRole('button', { name: '3' }).click()
   await foto(page, 'intro-6')
   await page.getByRole('button', { name: 'Siguiente' }).click()
-  await page.getByRole('button', { name: 'León' }).click()
+  await page.getByRole('button', { name: 'Persona 4' }).click()
   await foto(page, 'intro-7')
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await foto(page, 'intro-8')
@@ -46,7 +46,6 @@ test('la primera vez pide los datos, crea rutinas y no vuelve a aparecer', async
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hola, Ana')
   await page.goto('/perfil')
   await expect(page.getByText('28 años')).toBeVisible()
-  await expect(page.getByText('León')).toBeVisible()
   await foto(page, 'perfil')
   await page.goto('/progreso?ver=cuerpo')
   await expect(page.getByText('70,5 kg, 172 cm')).toBeVisible()
@@ -69,7 +68,7 @@ test('modo oscuro: se elige, se recuerda y sigue al teléfono en automático', a
   expect(await fondo(page)).toBe('rgb(255, 255, 255)')
   await page.getByRole('button', { name: 'Oscuro' }).click()
   await expect.poll(() => fondo(page)).toMatch(/^oklch\(0\.165/)
-  for (const [ruta, n] of [['/', 'inicio'], ['/rutinas', 'rutinas'], ['/ejercicios/sentadilla', 'ficha'], ['/objetivos', 'metas'], ['/perfil', 'perfil'], ['/pasos', 'pasos'], ['/progreso?ver=records', 'records'], ['/ajustes?ver=aspecto', 'ajustes']] as const) {
+  for (const [ruta, n] of [['/', 'inicio'], ['/rutinas', 'rutinas'], ['/ejercicios/sentadilla', 'ficha'], ['/objetivos', 'metas'], ['/perfil', 'perfil'], ['/companero', 'companero'], ['/pasos', 'pasos'], ['/progreso?ver=records', 'records'], ['/ajustes?ver=aspecto', 'ajustes']] as const) {
     await page.goto(ruta)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     expect(await fondo(page)).toMatch(/^oklch\(0\.165/)

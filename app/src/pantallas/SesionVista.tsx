@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import { Animal } from '../componentes/Animal'
+import { Figura } from '../componentes/Figura'
 import { CambiosDePeso } from '../componentes/CambiosDePeso'
 import { ElegirEjercicio } from '../componentes/ElegirEjercicio'
 import { Hoja } from '../componentes/Hoja'
@@ -28,7 +28,7 @@ export function SesionVista() {
   const navegar = useNavigate()
   const recien = (useLocation().state as { recien?: boolean } | null)?.recien
   const { ver } = useEjercicios()
-  const { animal } = useAjustes()
+  const { companero } = useAjustes()
   const [editando, setEditando] = useState<Serie>()
   const [añadiendo, setAñadiendo] = useState(false)
   const datos = useLiveQuery(async () => {
@@ -53,7 +53,7 @@ export function SesionVista() {
     <Pantalla titulo={recien ? '¡Bien hecho!' : sesion.nombre} subtitulo={fechaLarga(new Date(sesion.inicio))} volver acciones={<BotonIcono etiqueta="Borrar entrenamiento" className="bg-carta" onClick={borrar}><Trash2 size={21} aria-hidden /></BotonIcono>} pie={recien && <Boton className="min-h-14 w-full text-lg" onClick={() => void navegar('/', { replace: true })}>Volver a Inicio</Boton>}>
       {recien && (
         <>
-          <div className="relative grid h-64 place-items-center overflow-hidden rounded-[22px] bg-verde"><Montes cielo="verde" className="absolute inset-0 size-full" /><Animal cual={animal} pose={musculoPrincipal(series.map((x) => ({ ejercicioId: x.ejercicioId, series: 1 })), (x) => ver(x).grupo)} mueve className="salta relative mt-4 w-80 max-w-full" /></div>
+          <div className="relative grid h-64 place-items-center overflow-hidden rounded-[22px] bg-verde"><Montes cielo="verde" className="absolute inset-0 size-full" /><Figura de={companero} pose={musculoPrincipal(series.map((x) => ({ ejercicioId: x.ejercicioId, series: 1 })), (x) => ver(x).grupo)} mueve className="salta relative mt-4 w-80 max-w-full" /></div>
           <h2 className="-mb-2 text-xl font-semibold">{sesion.nombre}</h2>
         </>
       )}

@@ -53,8 +53,8 @@ it('una meta de medida avanza al bajar y usa la última anotación de esa medida
 })
 
 it('los ajustes de una copia antigua, sin los campos nuevos, se aceptan', () => {
-  const { tema, animal, sonidoAlarma, bienvenida, ...antiguos } = AJUSTES_INICIALES
-  expect(esquemaAjustes.parse(antiguos)).toMatchObject({ tema, animal, sonidoAlarma, bienvenida })
+  const { tema, companero, sonidoAlarma, bienvenida, ...antiguos } = AJUSTES_INICIALES
+  expect(esquemaAjustes.parse(antiguos)).toMatchObject({ tema, companero, sonidoAlarma, bienvenida })
 })
 
 it('el resumen de los widgets reparte las rutinas por día y muestra la primera meta sin lograr', () => {

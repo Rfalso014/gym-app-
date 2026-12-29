@@ -91,7 +91,7 @@ export function mejorRacha(dias: Set<string>, meta: number): number {
   return mejor
 }
 
-/** El músculo que más se trabaja: el que suma más series. Si empatan, el primero. Lo enseña tu animal. */
+/** El músculo que más se trabaja: el que suma más series. Si empatan, el primero. Lo enseña tu compañero. */
 export function musculoPrincipal(ejercicios: { ejercicioId: string; series: number }[], grupoDe: (id: string) => Grupo | undefined): Grupo | undefined {
   const series = new Map<Grupo, number>()
   for (const e of ejercicios) {

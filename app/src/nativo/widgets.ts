@@ -9,7 +9,7 @@ import { useEjercicios } from '../datos/usar'
 import { resumenWidgets } from '../dominio/widgets'
 import { enAndroid } from './telefono'
 
-export type TipoWidget = 'hoy' | 'animal' | 'pasos' | 'meta'
+export type TipoWidget = 'hoy' | 'companero' | 'pasos' | 'meta'
 
 /** El otro lado está en Java: WidgetsPlugin.java */
 const Widgets = registerPlugin<{

@@ -10,7 +10,7 @@ final class ResumenWidgets {
     static final int NORMAL = 0, HOY = 1, HECHO = 2;
     private static final String[] DIAS = { "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo" };
 
-    /** `pose`: qué enseña el animal. `boton` vacío = no hay nada que empezar. */
+    /** `pose`: qué enseña tu compañero. `boton` vacío = no hay nada que empezar. */
     record Hoy(String etiqueta, String titulo, String detalle, String ruta, String pose, String boton) {}
 
     private ResumenWidgets() {}

@@ -6,14 +6,17 @@ import { EnCurso } from './componentes/EnCurso'
 import { Mensajes } from './componentes/Mensajes'
 import { seguirPasos } from './datos/pasos'
 import { leerAjustes } from './datos/bd'
+import { claveDe } from './dominio/companero'
 import { ponerTema } from './estado/tema'
 import { useBuscarVersion } from './nativo/actualizaciones'
 import { actualizarRecordatorios } from './nativo/avisos'
 import { useBotonAtras } from './nativo/botonAtras'
+import { useRetratos } from './nativo/retratos'
 import { useRutaPedida, useWidgets } from './nativo/widgets'
 import { AjustesVista } from './pantallas/AjustesVista'
 import { Bienvenida } from './pantallas/Bienvenida'
 import { Calendario } from './pantallas/Calendario'
+import { CompaneroVista } from './pantallas/CompaneroVista'
 import { EjercicioFicha } from './pantallas/EjercicioFicha'
 import { EjercicioFormulario } from './pantallas/EjercicioFormulario'
 import { Ejercicios } from './pantallas/Ejercicios'
@@ -40,10 +43,11 @@ function useTema() {
 function Contenido() {
   useBotonAtras()
   useEffect(seguirPasos, [])
-  // Al abrir, por si la app se actualizó, y al cambiar de animal, que sale en el recordatorio
-  const animal = useLiveQuery(async () => (await leerAjustes()).animal)
-  useEffect(() => { if (animal) void actualizarRecordatorios().catch(console.warn) }, [animal])
+  // Al abrir, por si la app se actualizó, y al cambiar a tu compañero, que sale en el recordatorio
+  const clave = useLiveQuery(async () => claveDe((await leerAjustes()).companero))
+  useEffect(() => { if (clave) void actualizarRecordatorios().catch(console.warn) }, [clave])
   useWidgets()
+  useRetratos()
   useRutaPedida()
   useBuscarVersion()
   useTema()
@@ -70,6 +74,7 @@ function Contenido() {
         <Route path="/objetivos" element={<Objetivos />} />
         <Route path="/calendario" element={<Calendario />} />
         <Route path="/perfil" element={<Perfil />} />
+        <Route path="/companero" element={<CompaneroVista />} />
         <Route path="/ajustes" element={<AjustesVista />} />
         <Route path="/bienvenida" element={<Bienvenida />} />
         {/* Cualquier dirección desconocida lleva a Inicio */}

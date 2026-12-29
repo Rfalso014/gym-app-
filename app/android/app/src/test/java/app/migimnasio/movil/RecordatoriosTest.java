@@ -32,15 +32,18 @@ public class RecordatoriosTest {
     }
 
     @Test
-    public void cadaAnimalTieneTodasSusImagenes() {
+    public void estanLasImagenesDeFabrica() {
         File carpeta = new File("src/main/res/drawable-nodpi");
-        String[] musculos = { "Pecho", "Espalda", "Hombros", "Bíceps", "Tríceps", "Antebrazos", "Piernas", "Glúteos", "Pantorrillas", "Abdomen", "Cardio" };
-        for (String animal : new String[] { "Lobo", "Oso", "León", "Toro", "Águila", "Gato" }) {
-            for (String m : musculos) {
-                assertTrue(new File(carpeta, Animales.nombre(Animales.AVISO, animal, m) + ".webp").exists());
-                assertTrue(new File(carpeta, Animales.nombre(Animales.WIDGET, animal, m) + ".webp").exists());
-            }
-            for (String p : new String[] { "Normal", "Descanso" }) assertTrue(new File(carpeta, Animales.nombre(Animales.WIDGET, animal, p) + ".webp").exists());
-        }
+        String[] poses = { "Pecho", "Espalda", "Hombros", "Bíceps", "Tríceps", "Antebrazos", "Piernas", "Glúteos", "Pantorrillas", "Abdomen", "Cardio", "Normal", "Descanso" };
+        assertTrue(new File(carpeta, "cara.webp").exists());
+        for (String p : poses) assertTrue(new File(carpeta, "figura_" + Retratos.limpio(p) + ".webp").exists());
+    }
+
+    @Test
+    public void soloSeGuardanImagenesConUnNombreCorrecto() {
+        assertTrue(Retratos.valido(Retratos.nombre("0a1b2c3d", Retratos.AVISO, "Bíceps")));
+        assertFalse(Retratos.valido("0a1b2c3d_aviso_../../otra"));
+        assertFalse(Retratos.valido("_aviso_biceps"));
+        assertFalse(Retratos.valido(null));
     }
 }

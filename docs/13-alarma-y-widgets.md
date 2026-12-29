@@ -23,12 +23,12 @@ En la app: `nativo/avisos.ts`, `nativo/widgets.ts` y `dominio/widgets.ts`.
 - **Los widgets no leen la base de datos**: la app les deja un resumen con toda la semana. Por eso cambian de día aunque no la abras. Android los repasa cada media hora.
 - **Colores**: siguen el modo claro u oscuro del teléfono, no el que eliges en la app.
 
-## Si cambias un sonido o un animal
+## Si cambias un sonido o a tu compañero de fábrica
 ```powershell
 node scripts/sonidos.mjs
 ```
 ```powershell
-node scripts/animales.mjs
+node --import ./scripts/ts.mjs scripts/figura.mjs
 ```
 
 ## Cómo probarlo en el teléfono
@@ -54,4 +54,4 @@ Pruebas automáticas: `PasosYWidgetsTest.java` y `e2e/telefono.spec.ts`.
 
 > Desde la 1.8.0 hay cambios en esta parte: saltar series, peso corporal, tonos propios y mensajes de los recordatorios. Están en [15 · Entrenar más simple](15-entrenar-mas-simple.md).
 
-> Desde la 1.9.0 los recordatorios y los widgets llevan tu animal: [16 · Animales forzudos](16-animales-recordatorios-y-widget.md).
+> Desde la 1.9.0 los recordatorios y los widgets llevan a tu compañero: [16 · Recordatorios y widget](16-recordatorios-y-widget.md).

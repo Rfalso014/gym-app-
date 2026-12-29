@@ -50,7 +50,7 @@ test('nada se sale por los lados, ni en un teléfono estrecho', async ({ page })
   await sinBienvenida(page)
   for (const width of [360, 412]) {
     await page.setViewportSize({ width, height: 800 })
-    for (const ruta of ['/', '/rutinas', '/rutinas/nueva', '/entrenar', '/ejercicios', '/ejercicios/nuevo', '/ejercicios/sentadilla', '/progreso', '/progreso?ver=records', '/progreso?ver=cuerpo', '/medidas', '/fotos', '/pasos', '/objetivos', '/calendario', '/perfil', '/ajustes?ver=aspecto', '/ajustes?ver=alarma', '/ajustes?ver=entreno', '/ajustes?ver=copia', '/ajustes?ver=version', '/bienvenida']) {
+    for (const ruta of ['/', '/rutinas', '/rutinas/nueva', '/entrenar', '/ejercicios', '/ejercicios/nuevo', '/ejercicios/sentadilla', '/progreso', '/progreso?ver=records', '/progreso?ver=cuerpo', '/medidas', '/fotos', '/pasos', '/objetivos', '/calendario', '/perfil', '/companero', '/ajustes?ver=aspecto', '/ajustes?ver=alarma', '/ajustes?ver=entreno', '/ajustes?ver=copia', '/ajustes?ver=version', '/bienvenida']) {
       await page.goto(ruta)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       const sobra = await page.evaluate(() => Math.max(...[...document.querySelectorAll('html, main')].map((e) => e.scrollWidth - e.clientWidth)))

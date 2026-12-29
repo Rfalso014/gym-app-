@@ -53,7 +53,7 @@ public class PasosYWidgetsTest {
         assertEquals("Mañana: Pierna", ResumenWidgets.hoy(resumen("[]"), JUEVES.minusDays(1)).detalle());
         assertEquals("/entrenar", ResumenWidgets.hoy(new JSONObject("{\"enCurso\":true}"), JUEVES).ruta());
         assertEquals("Mi gimnasio", ResumenWidgets.hoy(new JSONObject(), JUEVES).titulo());
-        // El animal enseña el músculo de hoy, y el botón solo sale si queda algo por hacer
+        // Tu compañero enseña el músculo de hoy, y el botón solo sale si queda algo por hacer
         assertEquals("Piernas", ResumenWidgets.hoy(resumen("[]"), JUEVES).pose());
         assertEquals("Empezar", ResumenWidgets.hoy(resumen("[]"), JUEVES).boton());
         assertEquals("Piernas", hecho.pose());

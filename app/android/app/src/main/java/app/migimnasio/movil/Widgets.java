@@ -34,6 +34,7 @@ public final class Widgets {
 
     public static class DeHoy extends Widget {}
 
+    /** El de tu compañero. No se cambia el nombre de la clase: los que ya están puestos dejarían de funcionar. */
     public static class DeAnimal extends Widget {}
 
     public static class DePasos extends Widget {}
@@ -52,7 +53,7 @@ public final class Widgets {
 
     static Class<?> clase(String tipo) {
         return switch (tipo) {
-            case "animal" -> DeAnimal.class;
+            case "companero" -> DeAnimal.class;
             case "pasos" -> DePasos.class;
             case "meta" -> DeMeta.class;
             default -> DeHoy.class;
@@ -68,7 +69,7 @@ public final class Widgets {
             int alto = gestor.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0); // con el teléfono de pie
             gestor.updateAppWidget(id, hoy(c, d, hoy, alto >= ALTO_CON_SEMANA));
         }
-        gestor.updateAppWidget(new ComponentName(c, DeAnimal.class), animal(c, d, hoy));
+        gestor.updateAppWidget(new ComponentName(c, DeAnimal.class), companero(c, d, hoy));
         gestor.updateAppWidget(new ComponentName(c, DePasos.class), pasos(c, d, hoy));
         gestor.updateAppWidget(new ComponentName(c, DeMeta.class), meta(c, d));
     }
@@ -88,7 +89,7 @@ public final class Widgets {
         v.setTextViewText(R.id.etiqueta, h.etiqueta());
         v.setTextViewText(R.id.titulo, h.titulo());
         v.setTextViewText(R.id.detalle, h.detalle());
-        v.setImageViewResource(R.id.animal, Animales.imagen(c, Animales.WIDGET, d.optString("animal"), h.pose()));
+        v.setImageViewBitmap(R.id.figura, Retratos.quieto(c, d.optString("clave"), h.pose()));
         v.setTextViewText(R.id.boton, h.boton());
         v.setViewVisibility(R.id.boton, h.boton().isEmpty() ? View.GONE : View.VISIBLE);
         v.setOnClickPendingIntent(R.id.boton, MainActivity.abrir(c, h.boton().equals("Empezar") ? Recordatorios.EMPEZAR : h.ruta()));
@@ -105,10 +106,10 @@ public final class Widgets {
         return v;
     }
 
-    private static RemoteViews animal(Context c, JSONObject d, LocalDate dia) {
+    private static RemoteViews companero(Context c, JSONObject d, LocalDate dia) {
         ResumenWidgets.Hoy h = ResumenWidgets.hoy(d, dia);
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_animal);
-        v.setImageViewResource(R.id.animal, Animales.imagen(c, Animales.WIDGET, d.optString("animal"), h.pose()));
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_companero);
+        v.setImageViewBitmap(R.id.figura, Retratos.quieto(c, d.optString("clave"), h.pose()));
         v.setTextViewText(R.id.titulo, h.pose().equals("Normal") ? "Mi gimnasio" : h.pose());
         v.setOnClickPendingIntent(android.R.id.background, MainActivity.abrir(c, h.ruta()));
         return v;

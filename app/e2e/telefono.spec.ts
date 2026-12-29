@@ -1,4 +1,6 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, type Page, test } from '@playwright/test'
+import sharp from 'sharp'
 
 type Falso = { ordenes: [string, Record<string, unknown>][]; respuestas: Record<string, unknown>; avisar: (evento: string) => void }
 
@@ -11,7 +13,7 @@ async function simularTelefono(page: Page) {
     w.respuestas = {
       'Alarma.estado': { fin: 0, saltado: false }, 'Alarma.pantallaBloqueada': { permitida: false }, 'Widgets.tomarRuta': {}, 'Widgets.poner': { pedido: false },
       'LocalNotifications.checkPermissions': { display: 'granted' }, 'Telefono.pasosDisponibles': { disponible: true }, 'Telefono.activarPasos': { concedido: true },
-      'Tonos.canalAvisos': { id: 'avisos-1' }, 'Tonos.elegir': { uri: 'content://media/internal/audio/media/7', nombre: 'Amanecer' }, 'Tonos.elegirAudio': { uri: 'content://media/external_primary/audio/media/9', nombre: 'Mi canción' },
+      'Tonos.canalAvisos': { id: 'avisos-1' }, 'Retratos.lista': { nombres: [] }, 'Tonos.elegir': { uri: 'content://media/internal/audio/media/7', nombre: 'Amanecer' }, 'Tonos.elegirAudio': { uri: 'content://media/external_primary/audio/media/9', nombre: 'Mi canción' },
       'Telefono.leerPasos': { pasos: [null, null, null, null, null, null, null, null, 1234] },
     }
     w.avisar = (evento: string) => oyentes[evento]?.({})
@@ -19,7 +21,7 @@ async function simularTelefono(page: Page) {
     w.androidBridge = { postMessage() {} }
     w.Capacitor = {
       PluginHeaders: [
-        plugin('Alarma', ['programar', 'cancelar', 'estado', 'pantallaBloqueada', 'permitirPantallaBloqueada']), plugin('Tonos', ['elegir', 'elegirAudio', 'olvidar', 'tocar', 'callar', 'canalAvisos']), plugin('Recordatorios', ['guardar', 'probar']), plugin('Widgets', ['guardar', 'poner', 'tomarRuta']),
+        plugin('Alarma', ['programar', 'cancelar', 'estado', 'pantallaBloqueada', 'permitirPantallaBloqueada']), plugin('Tonos', ['elegir', 'elegirAudio', 'olvidar', 'tocar', 'callar', 'canalAvisos']), plugin('Recordatorios', ['guardar', 'probar']), plugin('Retratos', ['lista', 'guardar', 'pintar', 'terminar']), plugin('Widgets', ['guardar', 'poner', 'tomarRuta']),
         plugin('Telefono', ['pasosDisponibles', 'activarPasos', 'desactivarPasos', 'leerPasos', 'mantenerEncendida']), plugin('LocalNotifications', ['checkPermissions', 'createChannel', 'deleteChannel', 'cancel', 'schedule']), plugin('App', []),
       ],
       nativePromise: async (p: string, m: string, o: Record<string, unknown>) => {
@@ -107,7 +109,7 @@ test('la alarma puede sonar con un tono del teléfono o con un audio tuyo', asyn
   await expect(page.getByText('Elegido:')).toHaveCount(0)
 })
 
-test('el recordatorio dice tu mensaje el día de esa rutina, con tu animal y tu tono', async ({ page }) => {
+test('el recordatorio dice tu mensaje el día de esa rutina, con tu compañero y tu tono', async ({ page }) => {
   await simularTelefono(page)
   await page.goto('/rutinas/nueva')
   await page.getByLabel('Nombre').fill('Espalda')
@@ -115,21 +117,89 @@ test('el recordatorio dice tu mensaje el día de esa rutina, con tu animal y tu 
   await page.getByRole('button', { name: 'Guardar rutina' }).click()
   await expect(page.getByRole('heading', { name: 'Espalda' })).toBeVisible()
   await page.goto('/perfil')
-  await page.getByRole('button', { name: /^Tu compañero/ }).click()
-  await page.getByRole('button', { name: 'Gato' }).click()
+  await page.getByRole('link', { name: /^Tu compañero/ }).click()
+  await page.getByRole('button', { name: 'Persona 4' }).click()
+  await expect(page.getByRole('button', { name: 'Persona 4' })).toHaveAttribute('aria-pressed', 'true')
   await page.goto('/ajustes?ver=avisos')
   await page.getByRole('switch', { name: /Avisarme/ }).click()
   await page.getByRole('textbox', { name: /^Espalda/ }).fill('Hoy espalda. ¡A por las dominadas!')
   const plan = async () => JSON.parse(((await ultima(page, 'Recordatorios.guardar')) as { plan: string } | undefined)?.plan ?? '{}')
-  await expect.poll(plan).toMatchObject({ canal: 'avisos-1', animal: 'Gato', dias: [null, { titulo: 'Hoy toca: Espalda', texto: 'Hoy espalda. ¡A por las dominadas!' }, null, null, null, null, null] })
+  await expect.poll(plan).toMatchObject({ canal: 'avisos-1', clave: expect.stringMatching(/^[0-9a-f]{8}$/), dias: [null, { titulo: 'Hoy toca: Espalda', texto: 'Hoy espalda. ¡A por las dominadas!' }, null, null, null, null, null] })
   await page.getByRole('button', { name: /^Tono/ }).click()
   await page.getByRole('button', { name: 'Un tono de tu teléfono' }).click()
   await expect.poll(() => ultima(page, 'Tonos.canalAvisos')).toMatchObject({ tono: 'content://media/internal/audio/media/7' })
   await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
   await page.screenshot({ path: 'test-results/pantallas/recordatorios.png', animations: 'disabled' })
   await page.getByRole('button', { name: 'Probar este aviso' }).click()
-  await expect.poll(() => ultima(page, 'Recordatorios.probar')).toMatchObject({ canal: 'avisos-1', animal: 'Gato', aviso: { titulo: 'Hoy toca: Espalda' } })
+  await expect.poll(() => ultima(page, 'Recordatorios.probar'), { timeout: 20_000 }).toMatchObject({ canal: 'avisos-1', clave: expect.stringMatching(/^[0-9a-f]{8}$/), aviso: { titulo: 'Hoy toca: Espalda' } })
   // Editar la rutina no borra el mensaje
   await page.reload()
   await expect(page.getByRole('textbox', { name: /^Espalda/ })).toHaveValue('Hoy espalda. ¡A por las dominadas!')
+})
+
+test('tu compañero se cambia a tu gusto y el teléfono crea sus imágenes', async ({ page }) => {
+  await simularTelefono(page)
+  await page.goto('/rutinas/nueva')
+  await page.getByLabel('Nombre').fill('Brazos')
+  await page.getByRole('button', { name: 'lunes' }).click()
+  await page.getByRole('button', { name: 'Guardar rutina' }).click()
+  await expect(page.getByRole('heading', { name: 'Brazos' })).toBeVisible()
+  await page.goto('/ajustes?ver=avisos')
+  await page.getByRole('switch', { name: /Avisarme/ }).click()
+
+  await page.goto('/companero')
+  const elegir = async (nombre: string) => { await page.getByRole('button', { name: nombre, exact: true }).click(); await expect(page.getByRole('button', { name: nombre, exact: true })).toHaveAttribute('aria-pressed', 'true') }
+  const foto = (n: string) => page.screenshot({ path: `test-results/pantallas/companero-${n}.png`, animations: 'disabled' })
+  await elegir('Persona 11')
+  await elegir('Morena')
+  await page.getByLabel('Nombre').fill('Rocky')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rocky')
+  await foto('persona')
+  await elegir('Pelo')
+  await elegir('Rizado')
+  await elegir('Pelirrojo')
+  await foto('pelo')
+  await elegir('Cara')
+  await elegir('Grandes')
+  await elegir('Sonrisa')
+  await elegir('Pecas')
+  await page.locator('main').evaluate((m) => m.scrollTo(0, 0))
+  await foto('cara')
+  await elegir('Ropa')
+  await elegir('Camiseta')
+  await page.getByRole('group', { name: 'Color de arriba' }).getByRole('button', { name: 'Rojo' }).click()
+  await elegir('Estrella')
+  await foto('ropa')
+  await elegir('Extras')
+  await elegir('Gafas de sol')
+  await elegir('Cinta')
+  await foto('extras')
+
+  // Las imágenes: la cara, las quietas y el recordatorio animado
+  type Orden = { nombre: string; datos: string }
+  await expect.poll(() => ultima(page, 'Retratos.terminar'), { timeout: 25_000 }).toBeTruthy()
+  const { clave } = (await ultima(page, 'Retratos.terminar')) as { clave: string }
+  const hechas = (await page.evaluate(() => (window as unknown as Falso).ordenes.filter(([n]) => n === 'Retratos.guardar').map(([, o]) => o))) as unknown as Orden[]
+  const mias = hechas.filter((h) => h.nombre.startsWith(clave))
+  expect(mias.map((h) => h.nombre.slice(9)).sort()).toEqual(['aviso_biceps', 'cara_normal', 'figura_biceps', 'figura_descanso', 'figura_normal'])
+  mkdirSync('test-results/retratos', { recursive: true })
+  for (const h of mias) writeFileSync(`test-results/retratos/${h.nombre.slice(9)}.webp`, Buffer.from(h.datos, 'base64'))
+  const video = Buffer.from(mias.find((h) => h.nombre.endsWith('aviso_biceps'))!.datos, 'base64')
+  expect(await sharp(video, { pages: -1 }).metadata()).toMatchObject({ pages: 40, width: 480, pageHeight: 240, loop: 0 })
+  // La cara lleva su fondo claro hasta la esquina
+  const cara = await sharp(Buffer.from(mias.find((h) => h.nombre.endsWith('cara_normal'))!.datos, 'base64')).raw().toBuffer()
+  expect(cara[1]).toBeGreaterThan(200)
+  // Se mueve: una imagen del principio y otra de la mitad no son iguales
+  const [una, otra] = await Promise.all([0, 20].map((p) => sharp(video, { page: p }).raw().toBuffer()))
+  expect(una!.filter((v, i) => Math.abs(v - otra![i]!) > 40).length).toBeGreaterThan(5000)
+  expect(video.length).toBeLessThan(700_000)
+  await expect.poll(async () => JSON.parse(((await ultima(page, 'Widgets.guardar')) as { resumen: string }).resumen).clave).toBe(clave)
+
+  // «Sorpréndeme» se puede deshacer
+  await page.getByRole('button', { name: 'Sorpréndeme' }).click()
+  await page.getByRole('button', { name: 'Volver al de antes' }).click()
+  await expect(page.getByRole('button', { name: 'Cinta' })).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await page.getByRole('button', { name: 'Ropa', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Camiseta', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
