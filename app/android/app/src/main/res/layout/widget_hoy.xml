@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Los textos son un ejemplo: Widgets.java pone los de verdad -->
+<!-- Los textos son un ejemplo: Widgets.java pone los de verdad. La semana solo se ve si el widget es alto. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/fondo_verde" android:orientation="vertical" android:gravity="center_vertical" android:padding="14dp">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+    android:background="@drawable/fondo_verde" android:orientation="vertical" android:padding="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical">
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
             <TextView android:id="@+id/etiqueta" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="@color/tinta" android:textSize="13sp" android:text="Hoy te toca" />
-            <TextView android:id="@+id/titulo" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="@color/tinta" android:textSize="19sp" android:textStyle="bold" android:text="Pecho y tríceps" />
-            <TextView android:id="@+id/detalle" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="@color/tinta" android:textSize="13sp" android:text="4 ejercicios, unos 45 min" />
+            <TextView android:id="@+id/titulo" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:textColor="@color/tinta" android:textSize="18sp" android:textStyle="bold" android:text="Brazos" />
+            <TextView android:id="@+id/detalle" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="@color/tinta" android:textSize="13sp" android:text="4 ejercicios" />
+            <TextView android:id="@+id/boton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/boton_acento" android:gravity="center" android:minHeight="36dp" android:paddingHorizontal="16dp" android:maxLines="1" android:textColor="@color/sobre" android:textSize="14sp" android:textStyle="bold" android:text="Empezar" />
         </LinearLayout>
-        <ImageView android:id="@+id/animal" android:layout_width="58dp" android:layout_height="58dp" android:layout_marginStart="8dp" android:src="@drawable/animal_lobo" android:contentDescription="@null" />
+        <ImageView android:id="@+id/animal" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.1" android:layout_marginStart="6dp" android:scaleType="fitCenter" android:src="@drawable/animal_lobo_biceps" android:contentDescription="@null" />
     </LinearLayout>
-    <LinearLayout android:id="@+id/semana" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal" />
+    <LinearLayout android:id="@+id/semana" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal" android:visibility="gone" />
 </LinearLayout>

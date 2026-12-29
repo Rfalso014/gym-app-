@@ -1,7 +1,7 @@
 import './ayuda'
 import { beforeEach, expect, test } from 'vitest'
 import { bd, guardarAjustes, nuevoId } from '../src/datos/bd'
-import { anotarPasado, añadirEjercicio, añadirSerie, cambiarPeso, completarSerie, dejarParaDespues, empezar, leerDatos, quitarSerie, revisarObjetivos, saltarEjercicio, saltarSerie, terminar, ultimaVez } from '../src/datos/entrenar'
+import { anotarPasado, añadirEjercicio, añadirSerie, cambiarPeso, completarSerie, dejarParaDespues, empezar, empezarLoDeHoy, leerDatos, quitarSerie, revisarObjetivos, saltarEjercicio, saltarSerie, terminar, ultimaVez } from '../src/datos/entrenar'
 import { discosPorLado, mejorRacha, mejorSerie, rachaSemanas, textoSerie, volumen } from '../src/dominio/entrenos'
 import { avance, insignias, retos } from '../src/dominio/logros'
 import { explicarLogro, historialDeLogros, logroDe } from '../src/dominio/records'
@@ -13,6 +13,19 @@ const serie = (c: Partial<Serie>): Serie => ({ id: nuevoId(), sesionId: 's', eje
 const series = (id: string) => bd.series.where('sesionId').equals(id).sortBy('numero')
 
 beforeEach(async () => { await Promise.all(bd.tables.map((t) => t.clear())) })
+
+test('«Empezar» del recordatorio abre la rutina de hoy, y ante la duda, Inicio', async () => {
+  const martes = new Date(2026, 11, 29, 18), miercoles = new Date(2026, 11, 30, 18)
+  await bd.rutinas.add(rutina)
+  expect(await empezarLoDeHoy(miercoles)).toBe('/')
+  expect(await bd.sesiones.count()).toBe(0)
+  expect(await empezarLoDeHoy(martes)).toBe('/entrenar')
+  expect(await empezarLoDeHoy(martes)).toBe('/entrenar') // pulsarlo dos veces no crea otro
+  expect((await bd.sesiones.toArray()).map((s) => s.nombre)).toEqual(['Pecho'])
+  await bd.sesiones.clear()
+  await bd.rutinas.add({ ...rutina, id: 'r2' })
+  expect(await empezarLoDeHoy(martes)).toBe('/') // hay dos: elige tú
+})
 
 test('discos por lado', () => {
   expect(discosPorLado(35, 20)).toEqual([5, 2.5])
@@ -145,7 +158,9 @@ test('un ejercicio de pesas con el peso corporal: se recuerda, cuenta repeticion
 })
 
 test('el recordatorio dice tu mensaje, o el normal si no hay', () => {
-  expect(avisoDe([])).toBeUndefined()
-  expect(avisoDe([{ nombre: 'Pecho', aviso: '  ' }, { nombre: 'Brazos' }])).toEqual({ titulo: 'Hoy toca entrenar', texto: 'Pecho y Brazos' })
-  expect(avisoDe([{ nombre: 'Espalda', aviso: '¡A por ella!' }])).toEqual({ titulo: 'Hoy toca: Espalda', texto: '¡A por ella!' })
+  const grupo = (id: string) => ({ press: 'Pecho', remo: 'Espalda', curl: 'Bíceps' } as const)[id]
+  const con = (...e: [string, number][]) => ({ ejercicios: e.map(([ejercicioId, series]) => ({ ejercicioId, series })) as Rutina['ejercicios'] })
+  expect(avisoDe([], grupo)).toBeUndefined()
+  expect(avisoDe([{ nombre: 'Pecho', aviso: '  ', ...con(['press', 3]) }, { nombre: 'Brazos', ...con(['curl', 4]) }], grupo)).toEqual({ titulo: 'Hoy toca entrenar', texto: 'Pecho y Brazos', musculo: 'Bíceps' })
+  expect(avisoDe([{ nombre: 'Espalda', aviso: '¡A por ella!', ...con(['curl', 3], ['remo', 2], ['remo', 2], ['borrado', 9]) }], grupo)).toEqual({ titulo: 'Hoy toca: Espalda', texto: '¡A por ella!', musculo: 'Espalda' })
 })

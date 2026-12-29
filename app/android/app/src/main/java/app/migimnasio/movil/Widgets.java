@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 import java.text.NumberFormat;
@@ -13,7 +14,7 @@ import java.util.Locale;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Los tres widgets de la pantalla de inicio. Usan un resumen que deja la app, sin abrir su base de datos. */
+/** Los widgets de la pantalla de inicio. Usan un resumen que deja la app, sin abrir su base de datos. */
 public final class Widgets {
 
     /** Android llama a estas clases al añadir un widget y cada media hora. */
@@ -23,13 +24,23 @@ public final class Widgets {
         public void onUpdate(Context c, AppWidgetManager gestor, int[] ids) {
             pintar(c);
         }
+
+        /** Al cambiarlo de tamaño: con más sitio cabe también la semana. */
+        @Override
+        public void onAppWidgetOptionsChanged(Context c, AppWidgetManager gestor, int id, Bundle opciones) {
+            pintar(c);
+        }
     }
 
     public static class DeHoy extends Widget {}
 
+    public static class DeAnimal extends Widget {}
+
     public static class DePasos extends Widget {}
 
     public static class DeMeta extends Widget {}
+
+    private static final int ALTO_CON_SEMANA = 190; // dp
 
     private Widgets() {}
 
@@ -41,6 +52,7 @@ public final class Widgets {
 
     static Class<?> clase(String tipo) {
         return switch (tipo) {
+            case "animal" -> DeAnimal.class;
             case "pasos" -> DePasos.class;
             case "meta" -> DeMeta.class;
             default -> DeHoy.class;
@@ -50,25 +62,37 @@ public final class Widgets {
     static void pintar(Context c) {
         AppWidgetManager gestor = AppWidgetManager.getInstance(c);
         if (gestor == null) return; // hay dispositivos sin widgets
-        JSONObject d;
-        try {
-            d = new JSONObject(datos(c).getString("resumen", "{}"));
-        } catch (JSONException e) {
-            d = new JSONObject();
-        }
+        JSONObject d = resumen(c);
         LocalDate hoy = LocalDate.now();
-        gestor.updateAppWidget(new ComponentName(c, DeHoy.class), hoy(c, d, hoy));
+        for (int id : gestor.getAppWidgetIds(new ComponentName(c, DeHoy.class))) {
+            int alto = gestor.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0); // con el teléfono de pie
+            gestor.updateAppWidget(id, hoy(c, d, hoy, alto >= ALTO_CON_SEMANA));
+        }
+        gestor.updateAppWidget(new ComponentName(c, DeAnimal.class), animal(c, d, hoy));
         gestor.updateAppWidget(new ComponentName(c, DePasos.class), pasos(c, d, hoy));
         gestor.updateAppWidget(new ComponentName(c, DeMeta.class), meta(c, d));
     }
 
-    private static RemoteViews hoy(Context c, JSONObject d, LocalDate dia) {
+    /** Lo último que dejó escrito la app. Vacío si aún no se ha abierto. */
+    static JSONObject resumen(Context c) {
+        try {
+            return new JSONObject(datos(c).getString("resumen", "{}"));
+        } catch (JSONException e) {
+            return new JSONObject();
+        }
+    }
+
+    private static RemoteViews hoy(Context c, JSONObject d, LocalDate dia, boolean conSemana) {
         ResumenWidgets.Hoy h = ResumenWidgets.hoy(d, dia);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_hoy);
         v.setTextViewText(R.id.etiqueta, h.etiqueta());
         v.setTextViewText(R.id.titulo, h.titulo());
         v.setTextViewText(R.id.detalle, h.detalle());
-        v.setImageViewResource(R.id.animal, animal(d.optString("animal")));
+        v.setImageViewResource(R.id.animal, Animales.imagen(c, Animales.WIDGET, d.optString("animal"), h.pose()));
+        v.setTextViewText(R.id.boton, h.boton());
+        v.setViewVisibility(R.id.boton, h.boton().isEmpty() ? View.GONE : View.VISIBLE);
+        v.setOnClickPendingIntent(R.id.boton, MainActivity.abrir(c, h.boton().equals("Empezar") ? Recordatorios.EMPEZAR : h.ruta()));
+        v.setViewVisibility(R.id.semana, conSemana ? View.VISIBLE : View.GONE);
         v.removeAllViews(R.id.semana);
         int[] semana = ResumenWidgets.semana(d, dia);
         for (int i = 0; i < 7; i++) {
@@ -77,6 +101,15 @@ public final class Widgets {
             casilla.setTextViewText(R.id.dia, "LMXJVSD".substring(i, i + 1));
             v.addView(R.id.semana, casilla);
         }
+        v.setOnClickPendingIntent(android.R.id.background, MainActivity.abrir(c, h.ruta()));
+        return v;
+    }
+
+    private static RemoteViews animal(Context c, JSONObject d, LocalDate dia) {
+        ResumenWidgets.Hoy h = ResumenWidgets.hoy(d, dia);
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_animal);
+        v.setImageViewResource(R.id.animal, Animales.imagen(c, Animales.WIDGET, d.optString("animal"), h.pose()));
+        v.setTextViewText(R.id.titulo, h.pose().equals("Normal") ? "Mi gimnasio" : h.pose());
         v.setOnClickPendingIntent(android.R.id.background, MainActivity.abrir(c, h.ruta()));
         return v;
     }
@@ -103,16 +136,6 @@ public final class Widgets {
         v.setViewVisibility(R.id.barra, m == null ? View.INVISIBLE : View.VISIBLE);
         v.setOnClickPendingIntent(android.R.id.background, MainActivity.abrir(c, "/objetivos"));
         return v;
-    }
-
-    private static int animal(String nombre) {
-        return switch (nombre) {
-            case "Oso" -> R.drawable.animal_oso;
-            case "León" -> R.drawable.animal_leon;
-            case "Toro" -> R.drawable.animal_toro;
-            case "Águila" -> R.drawable.animal_aguila;
-            default -> R.drawable.animal_lobo;
-        };
     }
 
     private static String num(int n) {

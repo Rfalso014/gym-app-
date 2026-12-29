@@ -1,4 +1,4 @@
-import { CalendarDays, Footprints, Moon, Smartphone, Sun, Target } from 'lucide-react'
+import { CalendarDays, Footprints, Moon, PawPrint, Smartphone, Sun, Target } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
 import { TarjetaVersion } from '../componentes/Actualizacion'
@@ -91,7 +91,7 @@ function PantallaBloqueada() {
   )
 }
 
-const WIDGETS = [['hoy', 'Rutina de hoy', 'Con tu semana y tu animal', CalendarDays], ['pasos', 'Pasos', 'Los de hoy y tu meta', Footprints], ['meta', 'Meta', 'La primera que tengas en marcha', Target]] as const
+const WIDGETS = [['hoy', 'Rutina de hoy', 'Con tu animal y el botón Empezar. Si lo haces alto, también tu semana', CalendarDays], ['animal', 'Tu animal', 'Pequeño, con el músculo que toca', PawPrint], ['pasos', 'Pasos', 'Los de hoy y tu meta', Footprints], ['meta', 'Meta', 'La primera que tengas en marcha', Target]] as const
 
 function Widgets() {
   const poner = (tipo: TipoWidget) => void ponerWidget(tipo).then((si) => { if (!si) avisar('Mantén pulsada la pantalla de inicio de tu teléfono, toca Widgets y busca «Mi gimnasio».') }, avisarError)

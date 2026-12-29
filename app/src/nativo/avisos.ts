@@ -1,13 +1,21 @@
 import { registerPlugin } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { bd, leerAjustes } from '../datos/bd'
+import { CATALOGO } from '../dominio/catalogo'
 import { avisoDe } from '../dominio/recordatorios'
+import { type Grupo, type Rutina } from '../dominio/tipos'
 import { enAndroid } from './telefono'
 import { canalAvisos } from './tonos'
 
 // Avisos que muestra Android aunque la app esté cerrada. No usan internet.
-const RECORDATORIOS = [10, 11, 12, 13, 14, 15, 16] // uno por día de la semana, lunes primero
-const PRUEBA = 17
+const ANTIGUOS = [10, 11, 12, 13, 14, 15, 16, 17].map((id) => ({ id })) // hasta la 1.8.1 los recordatorios eran de otro complemento
+
+/** Los recordatorios, con tu animal, están en Java: ver android/.../Recordatorios.java */
+const Recordatorios = registerPlugin<{
+  guardar(o: { plan: string }): Promise<void>
+  probar(o: { canal: string; animal: string; aviso: Aviso }): Promise<void>
+}>('Recordatorios')
+type Aviso = NonNullable<ReturnType<typeof avisoDe>>
 
 /** La alarma del descanso está en Java: ver android/.../AlarmaDescanso.java */
 const Alarma = registerPlugin<{
@@ -59,27 +67,29 @@ export const alCambiarAlarma = (f: () => void) => { if (enAndroid) void Alarma.a
 export const seVeBloqueado = async () => !enAndroid || (await Alarma.pantallaBloqueada()).permitida
 export const permitirBloqueado = () => Alarma.permitirPantallaBloqueada()
 
-/** Vuelve a programar los recordatorios según tus rutinas y ajustes. Se llama cada vez que cambian. */
+/** El grupo muscular de cada ejercicio, también de los tuyos. */
+async function grupos(): Promise<(id: string) => Grupo | undefined> {
+  const mapa = new Map([...CATALOGO, ...(await bd.ejercicios.toArray())].map((e) => [e.id, e.grupo]))
+  return (id) => mapa.get(id)
+}
+
+/** Vuelve a dejar escritos los recordatorios según tus rutinas y ajustes. Se llama cada vez que cambian. */
 export const actualizarRecordatorios = () => enOrden(async () => {
   if (!enAndroid) return
-  await LocalNotifications.cancel({ notifications: RECORDATORIOS.map((id) => ({ id })) })
-  const { recordatorios, horaRecordatorio, sonidoRecordatorio, tonoRecordatorio } = await leerAjustes()
-  if (!recordatorios || !(await permitirAvisos())) return
-  const [hour, minute] = horaRecordatorio.split(':').map(Number)
+  await LocalNotifications.cancel({ notifications: ANTIGUOS })
+  const { recordatorios, horaRecordatorio: hora, sonidoRecordatorio, tonoRecordatorio, animal } = await leerAjustes()
+  if (!recordatorios || !(await permitirAvisos())) return Recordatorios.guardar({ plan: '{}' })
   const rutinas = await bd.rutinas.toArray()
-  const channelId = await canalAvisos(sonidoRecordatorio, tonoRecordatorio)
-  const notifications = RECORDATORIOS.flatMap((id, dia) => {
-    const aviso = avisoDe(rutinas.filter((r) => r.dias.includes(dia)))
-    // Android numera los días desde el domingo (1); la app, desde el lunes (0)
-    return aviso ? [{ id, channelId, title: aviso.titulo, body: aviso.texto, largeBody: aviso.texto, isExactNotification: false, schedule: { on: { weekday: ((dia + 1) % 7) + 1, hour, minute }, allowWhileIdle: true } }] : []
-  })
-  if (notifications.length) await LocalNotifications.schedule({ notifications })
+  const grupoDe = await grupos()
+  const dias = [0, 1, 2, 3, 4, 5, 6].map((dia) => avisoDe(rutinas.filter((r) => r.dias.includes(dia)), grupoDe) ?? null) // lunes = 0
+  await Recordatorios.guardar({ plan: JSON.stringify({ hora, canal: await canalAvisos(sonidoRecordatorio, tonoRecordatorio), animal, dias }) })
 })
 
-/** Enseña ahora mismo un recordatorio, para ver cómo queda y cómo suena. */
-export async function probarRecordatorio(aviso: { titulo: string; texto: string }): Promise<boolean> {
-  if (!(await permitirAvisos())) return false
-  const { sonidoRecordatorio, tonoRecordatorio } = await leerAjustes()
-  await LocalNotifications.schedule({ notifications: [{ id: PRUEBA, channelId: await canalAvisos(sonidoRecordatorio, tonoRecordatorio), title: aviso.titulo, body: aviso.texto, largeBody: aviso.texto }] })
+/** Enseña ahora mismo el recordatorio de una rutina, para ver cómo queda y cómo suena. */
+export async function probarRecordatorio(rutina: Rutina): Promise<boolean> {
+  const aviso = avisoDe([rutina], await grupos())
+  if (!aviso || !(await permitirAvisos())) return false
+  const { sonidoRecordatorio, tonoRecordatorio, animal } = await leerAjustes()
+  await Recordatorios.probar({ canal: await canalAvisos(sonidoRecordatorio, tonoRecordatorio), animal, aviso })
   return true
 }

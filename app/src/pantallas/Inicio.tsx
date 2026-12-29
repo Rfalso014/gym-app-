@@ -15,7 +15,7 @@ import { Boton, Titulo } from '../componentes/ui'
 import { bd, esNuevo } from '../datos/bd'
 import { empezar, leerDatos } from '../datos/entrenar'
 import { useEjercicios } from '../datos/usar'
-import { diasEntrenados, entrenosEnSemana, mejorRacha, minutosAproximados, rachaSemanas, rutinasDelDia } from '../dominio/entrenos'
+import { diasEntrenados, entrenosEnSemana, mejorRacha, minutosAproximados, musculoPrincipal, rachaSemanas, rutinasDelDia } from '../dominio/entrenos'
 import { claveDia, fechaLarga, INICIALES, mismoDia, semanaDe, sumarDias } from '../dominio/fechas'
 import { avance, describirObjetivo, totalPasos, valorActual } from '../dominio/logros'
 import { num } from '../dominio/numeros'
@@ -55,6 +55,10 @@ export function Inicio() {
     { Icono: Weight, titulo: 'Peso', valor: peso === undefined ? '–' : `${num(peso)} kg`, texto: metaPeso ? `Meta: ${num(metaPeso)} kg` : peso === undefined ? 'Anota el de hoy' : 'Ponte una meta', ruta: peso !== undefined && !metaPeso ? '/objetivos' : '/medidas', color: 'bg-verde' },
   ]
 
+  // Tu animal enseña el músculo de hoy; los días de descanso, duerme
+  const deHoy = rutinasDelDia(rutinas, hoy)
+  const pose = deHoy.length ? musculoPrincipal(deHoy.flatMap((r) => r.ejercicios), (id) => ver(id).grupo) : rutinas.some((r) => r.dias.length) ? 'Descanso' : undefined
+
   return (
     <main className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
       <header className="relative h-[calc(290px+env(safe-area-inset-top))] bg-cielo">
@@ -63,7 +67,7 @@ export function Inicio() {
           <div className="min-w-0 flex-1"><h1 className="truncate text-[30px] leading-tight font-semibold">{d.ajustes.nombre ? `Hola, ${d.ajustes.nombre}` : 'A entrenar'}</h1><p>{fechaLarga(hoy)}</p></div>
           <Link to="/perfil" aria-label="Tu perfil" className="pulsable"><Avatar className="size-13 bg-verde" /></Link>
         </div>
-        <button type="button" aria-label="Saludar a tu compañero" onClick={() => setSaludos(saludos + 1)} className="absolute right-7 bottom-8 size-38"><Animal key={saludos} cual={d.ajustes.animal} className="saluda size-full" /></button>
+        <button type="button" aria-label="Saludar a tu compañero" onClick={() => setSaludos(saludos + 1)} className="absolute right-3 bottom-7 h-38 w-60"><Animal key={saludos} cual={d.ajustes.animal} pose={pose} mueve={saludos > 0} className="size-full" /></button>
       </header>
 
       <div className="entrada relative -mt-7 flex flex-col gap-6 rounded-t-[26px] bg-fondo px-5 pt-5 pb-7">

@@ -22,17 +22,24 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AnimacionesPlugin.class);
         registerPlugin(AlarmaPlugin.class);
         registerPlugin(TonosPlugin.class);
+        registerPlugin(RecordatoriosPlugin.class);
         registerPlugin(WidgetsPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Con estado guardado, Android está rehaciendo la pantalla: esa orden ya se cumplió
-        if (savedInstanceState == null) pendiente = getIntent().getStringExtra(RUTA);
+        if (savedInstanceState == null) recibir(getIntent());
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        pendiente = intent.getStringExtra(RUTA);
+        recibir(intent);
+    }
+
+    private void recibir(Intent i) {
+        pendiente = i.getStringExtra(RUTA);
+        // Android no quita un aviso al pulsar sus botones
+        if (Recordatorios.EMPEZAR.equals(pendiente)) Recordatorios.quitar(this);
     }
 
     @Override

@@ -67,6 +67,7 @@ it('el resumen de los widgets reparte las rutinas por día y muestra la primera 
   const meta = { tipo: 'peso', inicio: 84, meta: 80 } as const
   const r = resumenWidgets(d, [rutina('Pecho', [0, 3]), rutina('Cardio', [3])] as never, [{ ...meta, id: 'a', creado: 1, logrado: 5 }, { ...meta, id: 'b', creado: 2 }], () => CATALOGO[0]!, hoy)
   expect(r.rutinas.map((x) => x?.nombre)).toEqual(['Pecho', undefined, undefined, 'Pecho y Cardio', undefined, undefined, undefined])
+  expect(r.rutinas[3]!.musculo).toBe('Pecho')
   expect(r.rutinas[3]!.detalle).toMatch(/^2 ejercicios, unos \d+ min$/)
   expect(r).toMatchObject({ enCurso: false, entrenados: ['2026-12-21'], pasos: { dia: '2026-12-24', total: 1200, manual: true }, meta: { nombre: 'Peso corporal', valor: '82 kg', texto: 'Meta: 80 kg', parte: 0.5 } })
 })

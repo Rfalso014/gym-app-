@@ -10,17 +10,19 @@ final class ResumenWidgets {
     static final int NORMAL = 0, HOY = 1, HECHO = 2;
     private static final String[] DIAS = { "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo" };
 
-    record Hoy(String etiqueta, String titulo, String detalle, String ruta) {}
+    /** `pose`: qué enseña el animal. `boton` vacío = no hay nada que empezar. */
+    record Hoy(String etiqueta, String titulo, String detalle, String ruta, String pose, String boton) {}
 
     private ResumenWidgets() {}
 
     static Hoy hoy(JSONObject d, LocalDate hoy) {
-        if (d.optBoolean("enCurso")) return new Hoy("En curso", "Sigue entrenando", "Toca para volver", "/entrenar");
         JSONArray semana = d.optJSONArray("rutinas");
         int dia = hoy.getDayOfWeek().getValue() - 1; // lunes = 0, como en la app
         boolean hecho = entrenado(d, hoy);
         JSONObject deHoy = rutina(semana, dia);
-        if (deHoy != null && !hecho) return new Hoy("Hoy te toca", deHoy.optString("nombre"), deHoy.optString("detalle"), "/");
+        String pose = deHoy == null ? "Normal" : deHoy.optString("musculo", "Normal");
+        if (d.optBoolean("enCurso")) return new Hoy("En curso", "Sigue entrenando", "Toca para volver", "/entrenar", pose, "Seguir");
+        if (deHoy != null && !hecho) return new Hoy("Hoy te toca", deHoy.optString("nombre"), deHoy.optString("detalle"), "/", pose, "Empezar");
         String luego = "Abre la app para elegir";
         for (int n = 1; n <= 7; n++) {
             JSONObject r = rutina(semana, (dia + n) % 7);
@@ -28,7 +30,7 @@ final class ResumenWidgets {
             luego = (n == 1 ? "Mañana" : "El " + DIAS[(dia + n) % 7]) + ": " + r.optString("nombre");
             break;
         }
-        return new Hoy("Hoy", hecho ? "Entrenamiento hecho" : semana == null ? "Mi gimnasio" : "Día de descanso", luego, "/");
+        return new Hoy("Hoy", hecho ? "Entrenamiento hecho" : semana == null ? "Mi gimnasio" : "Día de descanso", luego, "/", hecho || semana == null ? pose : "Descanso", "");
     }
 
     /** Cómo se pinta cada día de esta semana, de lunes a domingo. */
@@ -54,7 +56,7 @@ final class ResumenWidgets {
         return (int) Math.round(Math.max(0, Math.min(1, parte)) * 100);
     }
 
-    private static boolean entrenado(JSONObject d, LocalDate dia) {
+    static boolean entrenado(JSONObject d, LocalDate dia) {
         JSONArray a = d.optJSONArray("entrenados");
         for (int i = 0; a != null && i < a.length(); i++) if (dia.toString().equals(a.optString(i))) return true;
         return false;

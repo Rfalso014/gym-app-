@@ -44,7 +44,7 @@ export function Perfil() {
   return (
     <Pantalla titulo="Perfil">
       <section className="relative overflow-hidden rounded-[22px] bg-verde p-4.5">
-        <Animal cual={a.animal} className="absolute -top-3 -right-7 w-38" />
+        <Animal cual={a.animal} className="absolute right-2.5 bottom-2 w-36" />
         <div className="relative flex items-center gap-3.5">
           <Avatar className="size-21 bg-fondo" />
           <div className="max-w-36 min-w-0">

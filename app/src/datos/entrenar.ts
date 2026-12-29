@@ -1,7 +1,8 @@
 // Todo lo que cambia datos durante un entrenamiento. Las pantallas llaman a estas funciones;
 // ninguna pantalla escribe series por su cuenta.
 import { CATALOGO } from '../dominio/catalogo'
-import { porSesion } from '../dominio/entrenos'
+import { diasEntrenados, porSesion, rutinasDelDia } from '../dominio/entrenos'
+import { claveDia } from '../dominio/fechas'
 import { avance, type Datos, valorActual } from '../dominio/logros'
 import type { Ejercicio, EjercicioDeRutina, Rutina, Serie, Sesion } from '../dominio/tipos'
 import { bd, leerAjustes, nuevoId } from './bd'
@@ -39,6 +40,15 @@ async function crear(rutina: Rutina | undefined, inicio: number, fin?: number): 
 /** Empieza un entrenamiento. Si ya había uno en curso, continúa ese: nunca hay dos a la vez. */
 export function empezar(rutina?: Rutina): Promise<Sesion> {
   return bd.transaction('rw', bd.sesiones, bd.series, async () => (await sesionActiva()) ?? crear(rutina, Date.now()))
+}
+
+/** Botón «Empezar» del recordatorio y del widget. Devuelve qué pantalla abrir: si hay dudas (dos rutinas, o ya entrenaste), Inicio. */
+export async function empezarLoDeHoy(hoy = new Date()): Promise<'/' | '/entrenar'> {
+  if (await sesionActiva()) return '/entrenar'
+  const deHoy = rutinasDelDia(await bd.rutinas.filter((r) => r.ejercicios.length > 0).toArray(), hoy)
+  if (deHoy.length !== 1 || diasEntrenados(await bd.sesiones.toArray()).has(claveDia(hoy))) return '/'
+  await empezar(deHoy[0])
+  return '/entrenar'
 }
 
 /** Anota un entrenamiento de un día pasado, con todas las series hechas. Después se puede corregir. */

@@ -40,8 +40,9 @@ function useTema() {
 function Contenido() {
   useBotonAtras()
   useEffect(seguirPasos, [])
-  // Al abrir: si la app se actualizó, los avisos programados por la versión anterior pasan al tono y mensaje de ahora
-  useEffect(() => void actualizarRecordatorios().catch(console.warn), [])
+  // Al abrir, por si la app se actualizó, y al cambiar de animal, que sale en el recordatorio
+  const animal = useLiveQuery(async () => (await leerAjustes()).animal)
+  useEffect(() => { if (animal) void actualizarRecordatorios().catch(console.warn) }, [animal])
   useWidgets()
   useRutaPedida()
   useBuscarVersion()

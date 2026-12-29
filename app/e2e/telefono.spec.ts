@@ -19,7 +19,7 @@ async function simularTelefono(page: Page) {
     w.androidBridge = { postMessage() {} }
     w.Capacitor = {
       PluginHeaders: [
-        plugin('Alarma', ['programar', 'cancelar', 'estado', 'pantallaBloqueada', 'permitirPantallaBloqueada']), plugin('Tonos', ['elegir', 'elegirAudio', 'olvidar', 'tocar', 'callar', 'canalAvisos']), plugin('Widgets', ['guardar', 'poner', 'tomarRuta']),
+        plugin('Alarma', ['programar', 'cancelar', 'estado', 'pantallaBloqueada', 'permitirPantallaBloqueada']), plugin('Tonos', ['elegir', 'elegirAudio', 'olvidar', 'tocar', 'callar', 'canalAvisos']), plugin('Recordatorios', ['guardar', 'probar']), plugin('Widgets', ['guardar', 'poner', 'tomarRuta']),
         plugin('Telefono', ['pasosDisponibles', 'activarPasos', 'desactivarPasos', 'leerPasos', 'mantenerEncendida']), plugin('LocalNotifications', ['checkPermissions', 'createChannel', 'deleteChannel', 'cancel', 'schedule']), plugin('App', []),
       ],
       nativePromise: async (p: string, m: string, o: Record<string, unknown>) => {
@@ -107,25 +107,28 @@ test('la alarma puede sonar con un tono del teléfono o con un audio tuyo', asyn
   await expect(page.getByText('Elegido:')).toHaveCount(0)
 })
 
-test('el recordatorio dice tu mensaje el día de esa rutina y suena con tu tono', async ({ page }) => {
+test('el recordatorio dice tu mensaje el día de esa rutina, con tu animal y tu tono', async ({ page }) => {
   await simularTelefono(page)
   await page.goto('/rutinas/nueva')
   await page.getByLabel('Nombre').fill('Espalda')
   await page.getByRole('button', { name: 'martes' }).click()
   await page.getByRole('button', { name: 'Guardar rutina' }).click()
   await expect(page.getByRole('heading', { name: 'Espalda' })).toBeVisible()
+  await page.goto('/perfil')
+  await page.getByRole('button', { name: /^Tu compañero/ }).click()
+  await page.getByRole('button', { name: 'Gato' }).click()
   await page.goto('/ajustes?ver=avisos')
   await page.getByRole('switch', { name: /Avisarme/ }).click()
   await page.getByRole('textbox', { name: /^Espalda/ }).fill('Hoy espalda. ¡A por las dominadas!')
-  type Avisos = { notifications: { title: string; body: string; channelId: string; schedule: { on: { weekday: number } } }[] }
-  await expect.poll(async () => ((await ultima(page, 'LocalNotifications.schedule')) as Avisos | undefined)?.notifications[0]).toMatchObject({ title: 'Hoy toca: Espalda', body: 'Hoy espalda. ¡A por las dominadas!', channelId: 'avisos-1', schedule: { on: { weekday: 3 } } })
+  const plan = async () => JSON.parse(((await ultima(page, 'Recordatorios.guardar')) as { plan: string } | undefined)?.plan ?? '{}')
+  await expect.poll(plan).toMatchObject({ canal: 'avisos-1', animal: 'Gato', dias: [null, { titulo: 'Hoy toca: Espalda', texto: 'Hoy espalda. ¡A por las dominadas!' }, null, null, null, null, null] })
   await page.getByRole('button', { name: /^Tono/ }).click()
   await page.getByRole('button', { name: 'Un tono de tu teléfono' }).click()
   await expect.poll(() => ultima(page, 'Tonos.canalAvisos')).toMatchObject({ tono: 'content://media/internal/audio/media/7' })
   await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
   await page.screenshot({ path: 'test-results/pantallas/recordatorios.png', animations: 'disabled' })
   await page.getByRole('button', { name: 'Probar este aviso' }).click()
-  await expect.poll(async () => ((await ultima(page, 'LocalNotifications.schedule')) as Avisos).notifications[0]!.schedule).toBeUndefined()
+  await expect.poll(() => ultima(page, 'Recordatorios.probar')).toMatchObject({ canal: 'avisos-1', animal: 'Gato', aviso: { titulo: 'Hoy toca: Espalda' } })
   // Editar la rutina no borra el mensaje
   await page.reload()
   await expect(page.getByRole('textbox', { name: /^Espalda/ })).toHaveValue('Hoy espalda. ¡A por las dominadas!')

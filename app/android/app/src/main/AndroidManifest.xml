@@ -37,6 +37,16 @@
         <activity android:name=".AlarmaActivity" android:exported="false" android:theme="@style/Alarma"
             android:launchMode="singleInstance" android:taskAffinity="" android:excludeFromRecents="true" />
 
+        <!-- Recordatorios de los días de entreno. Se vuelven a poner al encender el teléfono, actualizar la app o cambiar la hora. -->
+        <receiver android:name=".RecordatorioReceptor" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Baja la barra del descanso cada segundo. Solo funciona mientras descansas. -->
         <service android:name=".CuentaServicio" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Cuenta atrás del descanso entre series, iniciada por el usuario" />
@@ -54,6 +64,10 @@
         <receiver android:name=".Widgets$DeHoy" android:exported="false" android:label="Rutina de hoy">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_hoy" />
+        </receiver>
+        <receiver android:name=".Widgets$DeAnimal" android:exported="false" android:label="Tu animal">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_animal" />
         </receiver>
         <receiver android:name=".Widgets$DePasos" android:exported="false" android:label="Pasos">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

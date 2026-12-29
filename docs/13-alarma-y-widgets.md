@@ -53,3 +53,5 @@ Pruebas automáticas: `PasosYWidgetsTest.java` y `e2e/telefono.spec.ts`.
 - **Receptor**: código que Android despierta cuando pasa algo, aunque la app esté cerrada.
 
 > Desde la 1.8.0 hay cambios en esta parte: saltar series, peso corporal, tonos propios y mensajes de los recordatorios. Están en [15 · Entrenar más simple](15-entrenar-mas-simple.md).
+
+> Desde la 1.9.0 los recordatorios y los widgets llevan tu animal: [16 · Animales forzudos](16-animales-recordatorios-y-widget.md).

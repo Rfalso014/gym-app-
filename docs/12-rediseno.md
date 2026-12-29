@@ -8,7 +8,7 @@ Colores nuevos, tarjetas grandes, un animal que te acompaña y una bienvenida la
 |---|---|
 | `pantallas/Bienvenida.tsx` | Tres láminas de introducción y cinco pasos de datos. Todo se puede saltar |
 | `dominio/plantillas.ts` | Las primeras rutinas, según tus días y lo que buscas |
-| `componentes/Animal.tsx` | Los cinco animales y cómo elegirlos |
+| `componentes/Animal.tsx` | Los animales y cómo elegirlos |
 | `componentes/Montes.tsx` | Las montañas de Inicio, del descanso y del final |
 | `estado/tema.ts` | Claro, oscuro o automático |
 | `tema/tema.css` | Los colores de cada modo y las animaciones |

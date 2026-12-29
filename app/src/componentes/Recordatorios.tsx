@@ -4,7 +4,6 @@ import { useId, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { bd, guardarAjustes } from '../datos/bd'
 import { textoDias } from '../dominio/fechas'
-import { avisoDe } from '../dominio/recordatorios'
 import { type Ajustes, type Rutina, SONIDOS_AVISO } from '../dominio/tipos'
 import { callar } from '../estado/sonidos'
 import { actualizarRecordatorios, permitirAvisos, probarRecordatorio } from '../nativo/avisos'
@@ -36,7 +35,7 @@ export function Recordatorios({ a }: { a: Ajustes }) {
   }
   async function probar(r: Rutina) {
     if (!enAndroid) return avisar('Los avisos solo funcionan en el teléfono.')
-    try { if (!(await probarRecordatorio(avisoDe([r])!))) avisar(BLOQUEADOS) } catch (e) { avisarError(e) }
+    try { if (!(await probarRecordatorio(r))) avisar(BLOQUEADOS) } catch (e) { avisarError(e) }
   }
 
   return (
@@ -48,6 +47,7 @@ export function Recordatorios({ a }: { a: Ajustes }) {
           <div className="rounded-[22px] bg-carta px-4 py-1"><FilaEnlace Icono={Volume2} titulo="Tono" texto={a.tonoRecordatorio?.nombre ?? (a.sonidoRecordatorio === 'Normal' ? 'El normal de tu teléfono' : a.sonidoRecordatorio)} alPulsar={() => setEligiendo(true)} /></div>
           <section className="flex flex-col gap-3">
             <Titulo>Tus mensajes</Titulo>
+            <p className="-mt-1 text-sm text-gris">Mejor cortos: Android los enseña en una sola línea, encima de tu animal.</p>
             {rutinas?.map((r) => <Mensaje key={r.id} rutina={r} alProbar={() => void probar(r)} />)}
             {rutinas?.length === 0 && (
               <div className="flex flex-col gap-3 rounded-[22px] bg-carta p-4.5"><p className="text-gris">Ninguna rutina tiene días. Ponle días a una y aquí podrás escribir su mensaje.</p><Boton onClick={() => void navegar('/rutinas')}>Ver rutinas</Boton></div>

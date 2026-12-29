@@ -119,7 +119,7 @@ export const esquemaObjetivo = z.object({
 })
 export type Objetivo = z.infer<typeof esquemaObjetivo>
 
-export const ANIMALES = ['Lobo', 'Oso', 'León', 'Toro', 'Águila'] as const
+export const ANIMALES = ['Lobo', 'Oso', 'León', 'Toro', 'Águila', 'Gato'] as const
 export type AnimalElegido = (typeof ANIMALES)[number]
 /** Cada sonido es un archivo de public/sonidos con el mismo nombre en minúsculas. */
 export const SONIDOS = ['Campana', 'Silbato', 'Digital', 'Gong', 'Suave'] as const

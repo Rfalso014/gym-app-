@@ -4,12 +4,12 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { bd } from '../datos/bd'
-import { leerDatos } from '../datos/entrenar'
+import { empezarLoDeHoy, leerDatos } from '../datos/entrenar'
 import { useEjercicios } from '../datos/usar'
 import { resumenWidgets } from '../dominio/widgets'
 import { enAndroid } from './telefono'
 
-export type TipoWidget = 'hoy' | 'pasos' | 'meta'
+export type TipoWidget = 'hoy' | 'animal' | 'pasos' | 'meta'
 
 /** El otro lado está en Java: WidgetsPlugin.java */
 const Widgets = registerPlugin<{
@@ -36,9 +36,14 @@ export function useRutaPedida() {
   const navegar = useNavigate()
   useEffect(() => {
     if (!enAndroid) return
-    const mirar = () => void Widgets.tomarRuta().then(({ ruta }) => { if (ruta && RUTAS.includes(ruta) && ruta !== location.pathname) void navegar(ruta) }, console.warn)
-    mirar()
-    const escucha = Telefono.addListener('resume', mirar)
+    const mirar = async () => {
+      const { ruta: pedida } = await Widgets.tomarRuta()
+      const ruta = pedida === '/empezar' ? await empezarLoDeHoy() : pedida
+      if (ruta && RUTAS.includes(ruta) && ruta !== location.pathname) void navegar(ruta)
+    }
+    const volver = () => void mirar().catch(console.warn)
+    volver()
+    const escucha = Telefono.addListener('resume', volver)
     return () => void escucha.then((e) => e.remove())
   }, [navegar])
 }

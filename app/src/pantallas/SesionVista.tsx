@@ -16,7 +16,7 @@ import { bd } from '../datos/bd'
 import { añadirEjercicio, añadirSerie, borrarSesion, quitarEjercicio, quitarSerie } from '../datos/entrenar'
 import { logrosDeSesion } from '../datos/records'
 import { useAjustes, useEjercicios } from '../datos/usar'
-import { textoSerie, volumen } from '../dominio/entrenos'
+import { musculoPrincipal, textoSerie, volumen } from '../dominio/entrenos'
 import { fechaLarga } from '../dominio/fechas'
 import { num } from '../dominio/numeros'
 import { resumirLogros, subidasDeMaximo } from '../dominio/records'
@@ -53,7 +53,7 @@ export function SesionVista() {
     <Pantalla titulo={recien ? '¡Bien hecho!' : sesion.nombre} subtitulo={fechaLarga(new Date(sesion.inicio))} volver acciones={<BotonIcono etiqueta="Borrar entrenamiento" className="bg-carta" onClick={borrar}><Trash2 size={21} aria-hidden /></BotonIcono>} pie={recien && <Boton className="min-h-14 w-full text-lg" onClick={() => void navegar('/', { replace: true })}>Volver a Inicio</Boton>}>
       {recien && (
         <>
-          <div className="relative grid h-64 place-items-center overflow-hidden rounded-[22px] bg-verde"><Montes cielo="verde" className="absolute inset-0 size-full" /><Animal cual={animal} className="salta relative w-52" /></div>
+          <div className="relative grid h-64 place-items-center overflow-hidden rounded-[22px] bg-verde"><Montes cielo="verde" className="absolute inset-0 size-full" /><Animal cual={animal} pose={musculoPrincipal(series.map((x) => ({ ejercicioId: x.ejercicioId, series: 1 })), (x) => ver(x).grupo)} mueve className="salta relative mt-4 w-80 max-w-full" /></div>
           <h2 className="-mb-2 text-xl font-semibold">{sesion.nombre}</h2>
         </>
       )}

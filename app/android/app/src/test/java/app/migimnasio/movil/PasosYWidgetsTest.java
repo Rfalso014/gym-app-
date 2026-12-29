@@ -39,7 +39,7 @@ public class PasosYWidgetsTest {
     }
 
     private static JSONObject resumen(String entrenados) throws Exception {
-        return new JSONObject("{\"rutinas\":[{\"nombre\":\"Pecho\",\"detalle\":\"4 ejercicios\"},null,null,{\"nombre\":\"Pierna\",\"detalle\":\"5 ejercicios\"},null,null,null],\"entrenados\":" + entrenados + "}");
+        return new JSONObject("{\"rutinas\":[{\"nombre\":\"Pecho\",\"detalle\":\"4 ejercicios\"},null,null,{\"nombre\":\"Pierna\",\"musculo\":\"Piernas\",\"detalle\":\"5 ejercicios\"},null,null,null],\"entrenados\":" + entrenados + "}");
     }
 
     @Test
@@ -53,6 +53,13 @@ public class PasosYWidgetsTest {
         assertEquals("Mañana: Pierna", ResumenWidgets.hoy(resumen("[]"), JUEVES.minusDays(1)).detalle());
         assertEquals("/entrenar", ResumenWidgets.hoy(new JSONObject("{\"enCurso\":true}"), JUEVES).ruta());
         assertEquals("Mi gimnasio", ResumenWidgets.hoy(new JSONObject(), JUEVES).titulo());
+        // El animal enseña el músculo de hoy, y el botón solo sale si queda algo por hacer
+        assertEquals("Piernas", ResumenWidgets.hoy(resumen("[]"), JUEVES).pose());
+        assertEquals("Empezar", ResumenWidgets.hoy(resumen("[]"), JUEVES).boton());
+        assertEquals("Piernas", hecho.pose());
+        assertEquals("", hecho.boton());
+        assertEquals("Descanso", ResumenWidgets.hoy(resumen("[]"), JUEVES.plusDays(1)).pose());
+        assertEquals("Normal", ResumenWidgets.hoy(new JSONObject(), JUEVES).pose());
     }
 
     @Test

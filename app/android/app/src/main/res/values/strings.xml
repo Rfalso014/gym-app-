@@ -4,7 +4,8 @@
     <string name="title_activity_main">Mi gimnasio</string>
     <string name="package_name">app.migimnasio.movil</string>
     <string name="custom_url_scheme">app.migimnasio.movil</string>
-    <string name="widget_hoy">La rutina de hoy y tu semana</string>
+    <string name="widget_hoy">Lo que toca hoy, con tu animal</string>
+    <string name="widget_animal">Tu animal enseña el músculo de hoy</string>
     <string name="widget_pasos">Tus pasos de hoy</string>
     <string name="widget_meta">Tu primera meta y cuánto te falta</string>
 </resources>

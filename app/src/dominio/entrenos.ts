@@ -2,7 +2,7 @@
 // así, si corriges una serie antigua, todo lo demás se corrige solo.
 import { claveDia, deClave, semanaDe, sumarDias } from './fechas'
 import { num } from './numeros'
-import type { Ejercicio, Parte, Rutina, Serie, Sesion } from './tipos'
+import type { Ejercicio, Grupo, Parte, Rutina, Serie, Sesion } from './tipos'
 
 type Tipo = Ejercicio['tipo']
 
@@ -89,6 +89,16 @@ export function mejorRacha(dias: Set<string>, meta: number): number {
     }
   }
   return mejor
+}
+
+/** El músculo que más se trabaja: el que suma más series. Si empatan, el primero. Lo enseña tu animal. */
+export function musculoPrincipal(ejercicios: { ejercicioId: string; series: number }[], grupoDe: (id: string) => Grupo | undefined): Grupo | undefined {
+  const series = new Map<Grupo, number>()
+  for (const e of ejercicios) {
+    const g = grupoDe(e.ejercicioId)
+    if (g) series.set(g, (series.get(g) ?? 0) + e.series)
+  }
+  return [...series].sort((a, b) => b[1] - a[1])[0]?.[0]
 }
 
 export function rutinasDelDia(rutinas: Rutina[], fecha: Date): Rutina[] {

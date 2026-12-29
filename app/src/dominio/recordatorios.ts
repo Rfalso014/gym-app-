@@ -1,9 +1,11 @@
-import type { Rutina } from './tipos'
+import { musculoPrincipal } from './entrenos'
+import type { Grupo, Rutina } from './tipos'
 
-/** Lo que dice el recordatorio de un día. Tu mensaje, si escribiste uno; si no, el normal. Sin rutinas no hay aviso. */
-export function avisoDe(rutinas: Pick<Rutina, 'nombre' | 'aviso'>[]): { titulo: string; texto: string } | undefined {
+/** Lo que dice el recordatorio de un día y el músculo que enseña tu animal. Tu mensaje, si escribiste uno; si no, el normal. Sin rutinas no hay aviso. */
+export function avisoDe(rutinas: Pick<Rutina, 'nombre' | 'aviso' | 'ejercicios'>[], grupoDe: (id: string) => Grupo | undefined): { titulo: string; texto: string; musculo: Grupo } | undefined {
   if (!rutinas.length) return undefined
   const nombres = rutinas.map((r) => r.nombre).join(' y ')
   const mensajes = rutinas.flatMap((r) => r.aviso?.trim() || [])
-  return mensajes.length ? { titulo: `Hoy toca: ${nombres}`, texto: mensajes.join('\n') } : { titulo: 'Hoy toca entrenar', texto: nombres }
+  const musculo = musculoPrincipal(rutinas.flatMap((r) => r.ejercicios), grupoDe) ?? 'Bíceps' // una rutina vacía no trabaja ninguno: enseña el brazo
+  return { ...(mensajes.length ? { titulo: `Hoy toca: ${nombres}`, texto: mensajes.join(' · ') } : { titulo: 'Hoy toca entrenar', texto: nombres }), musculo }
 }
