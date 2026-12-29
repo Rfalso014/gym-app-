@@ -1,5 +1,5 @@
 {
-  "codigo": 10800,
-  "nombre": "1.8.0",
-  "novedades": "Entrenar es más simple: todo en una pantalla, con botones para saltar una serie o un ejercicio. Ves el ejercicio antes de elegirlo. Puedes usar el peso corporal, tu propio tono de alarma y escribir tus recordatorios."
+  "codigo": 10801,
+  "nombre": "1.8.1",
+  "novedades": "Arreglado: la barra de navegación ya no se mueve al deslizar en Progreso."
 }

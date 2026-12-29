@@ -32,8 +32,10 @@ export function Pantalla({ titulo, subtitulo, volver, cabecera, acciones, pie, c
         )}
         {acciones}
       </header>
+      {/* relative: lo que va con `absolute` (como los textos para lectores de pantalla) se queda dentro de esta zona.
+          Sin él alargaba la página entera y, al deslizar, la barra de navegación se subía. */}
       {/* *:shrink-0: las tarjetas conservan su alto y se desplaza la pantalla, en vez de aplastarse */}
-      <main className="entrada *:shrink-0 flex min-h-0 flex-1 flex-col gap-[22px] overflow-x-hidden overflow-y-auto px-5 pt-1 pb-[calc(24px+env(safe-area-inset-bottom))]">{children}</main>
+      <main className="entrada *:shrink-0 relative flex min-h-0 flex-1 flex-col gap-[22px] overflow-x-hidden overflow-y-auto px-5 pt-1 pb-[calc(24px+env(safe-area-inset-bottom))]">{children}</main>
       {pie && <footer className="shrink-0 px-5 pt-2.5 pb-[calc(16px+env(safe-area-inset-bottom))]">{pie}</footer>}
     </div>
   )

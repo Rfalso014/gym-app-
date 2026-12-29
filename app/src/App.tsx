@@ -48,8 +48,8 @@ function Contenido() {
   useTema()
   const { pathname } = useLocation()
   return (
-    // 100dvh = alto visible real. La barra inferior queda fija y solo se desplaza el contenido.
-    <div className="mx-auto flex h-dvh max-w-xl flex-col">
+    // 100dvh = alto visible real. La barra inferior queda fija y solo se desplaza el contenido; overflow-clip corta lo que se salga.
+    <div className="mx-auto flex h-dvh max-w-xl flex-col overflow-clip">
       <Routes>
         <Route path="/" element={<Inicio />} />
         <Route path="/rutinas" element={<Rutinas />} />

@@ -450,3 +450,28 @@ test('bajar el peso a mitad de la serie es un solo toque, y en el descanso se aj
   await page.getByRole('button', { name: 'Saltar descanso' }).click()
   await expect(page.getByRole('button', { name: 'Serie 2, pendiente: 35 kg × 10' })).toBeVisible()
 })
+
+test('la barra de navegación no se mueve al deslizar', async ({ page }) => {
+  await crearRutina(page)
+  await page.getByRole('button', { name: 'Empezar entrenamiento' }).click()
+  await page.getByRole('button', { name: 'Serie 1 hecha' }).click()
+  await page.getByRole('button', { name: 'Saltar descanso' }).click()
+  await page.getByRole('button', { name: 'Opciones del ejercicio' }).click()
+  await page.getByRole('button', { name: 'Terminar entrenamiento' }).click()
+  await page.getByRole('button', { name: 'Terminar', exact: true }).click()
+  await expect(h1(page)).toHaveText('¡Bien hecho!') // con datos, Progreso enseña sus gráficas
+  await page.setViewportSize({ width: 360, height: 640 })
+  for (const ruta of ['/', '/rutinas', '/ejercicios', '/progreso', '/progreso?ver=records', '/progreso?ver=cuerpo', '/objetivos', '/perfil', '/pasos', '/calendario', '/ajustes?ver=aspecto']) {
+    await page.goto(ruta)
+    await expect(h1(page)).toBeVisible()
+    await page.waitForTimeout(400)
+    await page.mouse.move(180, 320)
+    await page.mouse.wheel(0, 5000)
+    await page.mouse.wheel(0, 5000) // la segunda, ya al final del contenido
+    await page.waitForTimeout(150)
+    const [sobra, movida] = await page.evaluate(() => { window.scrollTo(0, 9999); return [document.documentElement.scrollHeight - innerHeight, scrollY] })
+    expect([ruta, sobra, movida]).toEqual([ruta, 0, 0])
+    const barra = page.getByRole('navigation', { name: 'Principal' })
+    if (await barra.count()) expect(await barra.evaluate((n) => Math.round(n.getBoundingClientRect().bottom))).toBe(640)
+  }
+})
