@@ -40,3 +40,5 @@
 @media (prefers-reduced-motion:reduce){.figura:not(.cara) *{animation-play-state:paused!important;animation-delay:-2.4s!important}}
 /* La capa ondea */
 .g-capa{transform-origin:50% 0;animation:capa 1s infinite ease-in-out alternate}@keyframes capa{from{transform:skewX(-3deg)}to{transform:skewX(4deg) scaleY(1.03)}}
+/* El borde blanco sigue blanco aunque el músculo cambie de color */
+.g-borde .m-si{fill:#fff!important;stroke:#fff!important}

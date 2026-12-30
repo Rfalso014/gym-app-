@@ -59,6 +59,11 @@ La persona se monta por piezas, como un muñeco de papel: piernas, brazos, tronc
 
 Un músculo solo se dibuja cuando le toca. El que toca hoy lleva la clase `m-si`, y `figura.css` lo hincha y lo pinta de naranja con un borde claro.
 
+## Que se distinga bien
+- **Borde blanco:** `contorno`, en `trazos.ts`, repite el dibujo entero en blanco y un poco más gordo, y se pone detrás. Conserva los grupos (`g-brazo`…), así que se mueve igual que el de delante.
+- **Pies:** las piernas se separan como mínimo el ancho de una zapatilla, y la suela es blanca. `LARGO` es lo que se alargan las piernas.
+- **Sombra:** un óvalo oscuro en el suelo. No salta con la persona.
+
 ## Los avisos y los widgets
 Android no entiende estos dibujos fuera de la app. Hasta la 1.9.0 las imágenes iban ya hechas dentro del APK, pero con tantas combinaciones es imposible. Ahora **las crea tu teléfono**:
 

@@ -5,7 +5,7 @@
 import { cabeza, peloDetras } from './cabeza'
 import { type Aspecto, COLOR_PIEL, COLOR_TINTE, mezclar, NEGRO, NIVELES, sombra, sombraPiel } from './companero'
 import type { Companero, Grupo } from './tipos'
-import { bloque, brillo, caja, forma, linea, suave } from './trazos'
+import { bloque, brillo, caja, contorno, forma, linea, suave } from './trazos'
 
 /** Lo que hace: enseñar un músculo, posar o dormir (los días de descanso). */
 export type Pose = Grupo | 'Normal' | 'Descanso'
@@ -51,7 +51,7 @@ type Movimiento = {
   cosa?: 'mancuernas' | 'polea' | 'barra'
 }
 const MOVIMIENTOS: Partial<Record<Pose, Movimiento>> = {
-  Pecho: { b: [6, -34], a: [-58, -172], s: [0.86, 0.8], cosa: 'mancuernas' }, // aperturas
+  Pecho: { b: [6, -18], a: [-58, -170], s: [0.86, 0.74], cosa: 'mancuernas' }, // aperturas
   Espalda: { b: [32, -36], a: [-26, 40], s: [1, 0.96], cosa: 'polea' }, // jalón
   Hombros: { b: [-34, 32], a: [44, -24], s: [0.9, 0.93], cosa: 'mancuernas' }, // press por encima de la cabeza
   'Bíceps': { b: [-62, -40], a: [-92, 34], s: [0.6, 0.86], cosa: 'mancuernas' }, // curl
@@ -172,18 +172,22 @@ function musculosDelante(d: Datos): string {
   return musculo(d, 'Pecho', placa(-h + 5, -93, h - 7, 27, 5), tela) + musculo(d, 'Pecho', placa(2, -93, h - 6, 27, 5), tela) + cuadros
 }
 
-/** Zapatilla y calcetín. `x`: el centro de la pierna. */
+/** Lo que se alargan las piernas: todo lo demás sube lo mismo (ver figuraEntera) */
+const LARGO = 8
+/** Zapatilla con suela blanca y calcetín. `x`: el centro de la pierna. */
 const pie = (d: Datos, x: number, cerca: boolean) => {
   const tono = (color: string) => (cerca ? color : sombra(color)), w = anchoPierna(d) / 2
-  return caja(x - w, -18, w * 2, 10, tono(COLOR_TINTE[d.c.colorCalcetines]), 0) + suave(`M${x + w - 1}-10H${x - w}L${x - w - 10}-5V-2H${x + w - 1}Z`, tono(COLOR_TINTE[d.c.colorZapatillas]), 4)
+  return caja(x - w, LARGO - 26, w * 2, 12, tono(COLOR_TINTE[d.c.colorCalcetines]), 0) + suave(`M${x + w + 1} ${LARGO - 16}H${x - w}L${x - w - 12} ${LARGO - 9}V${LARGO - 5}H${x + w + 1}Z`, tono(COLOR_TINTE[d.c.colorZapatillas]), 5)
+    + caja(x - w - 15, LARGO - 6, w * 2 + 19, 7, cerca ? '#ffffff' : HIERRO, 3) + (cerca ? brillo(x - w + 1, LARGO - 15, 9, 4) : '')
 }
 const anchoPierna = (d: Datos) => Math.round(8 + 16 * d.grosor)
 
 function piernas(d: Datos): string {
-  const { c, cintura: q } = d, b = d.abajo, o = sombra(b), w = anchoPierna(d), x = q - w / 2 - 6
-  const una = (x: number, cerca: boolean) => `<g class="${cerca ? 'g-paso1' : 'g-paso2'}">${caja(x - w / 2, -42, w, 32, c.abajo === 'Largo' ? (cerca ? b : o) : cerca ? d.piel : sombraPiel(d.piel), 0)}${pie(d, x, cerca)}</g>`
+  const { c, cintura: q } = d, b = d.abajo, o = sombra(b), w = anchoPierna(d), x = Math.max(q - w / 2 - 3, w / 2 + 11) // separadas: si no, los dos pies parecen uno
+  const k = Math.max(q, x + w / 2 + 3)
+  const una = (x: number, cerca: boolean) => `<g class="${cerca ? 'g-paso1' : 'g-paso2'}">${caja(x - w / 2, -42, w, 32 + LARGO, c.abajo === 'Largo' ? (cerca ? b : o) : cerca ? d.piel : sombraPiel(d.piel), 0)}${pie(d, x, cerca)}</g>`
   const tela = c.abajo === 'Falda' ? suave(`M${-q + 2}-48H${q}L${q + 12}-24H${-q - 10}Z`, b, 4) + suave(`M${q / 3}-48H${q}L${q + 12}-24H${q / 2}Z`, o, 4)
-    : caja(-q, -50, q * 2 + 2, 14, b, 3) + caja(8, -50, q - 6, 14, o, 3) + (c.abajo === 'Corto' ? caja(-q, -44, q - 3, 22, b, 3) + caja(5, -44, q - 3, 22, o, 3) : caja(-q + 5, -44, q - 10, 14, b, 0) + caja(7, -44, q - 10, 14, o, 0))
+    : caja(-k, -50, k * 2 + 2, 14, b, 3) + caja(8, -50, k - 6, 14, o, 3) + (c.abajo === 'Corto' ? caja(-x - w / 2 - 3, -44, w + 6, 23, b, 3) + caja(x - w / 2 - 1, -44, w + 6, 23, o, 3) : '')
   return una(-x, true) + una(x + 2, false) + tela
 }
 
@@ -231,7 +235,7 @@ function conBarra(d: Datos): string {
   const patas = lados.map((s) => {
     const cerca = s < 0, piel = cerca ? d.piel : sombraPiel(d.piel), tela = cerca ? d.abajo : sombra(d.abajo)
     // Se dibujan como la izquierda y se refleja la derecha; el pie no, porque los dos miran al mismo lado
-    const pierna = caja(-42 - w / 2, -38, w, 28, largo ? tela : piel, 0) + musculo(d, 'Pantorrillas', placa(-46 - w / 2, -40, w + 7, 24, 5), largo ? tela : piel)
+    const pierna = caja(-42 - w / 2, -38, w, 28 + LARGO, largo ? tela : piel, 0) + musculo(d, 'Pantorrillas', placa(-46 - w / 2, -40, w + 7, 24, 5), largo ? tela : piel)
     const muslo = `<g class="g-muslo">${bloque('M-40-37L-14-47', w + 2, tela)}${d.pose === 'Piernas' ? `<g transform="rotate(-24 -29 -42)">${musculo(d, 'Piernas', placa(-50, -42 - w / 2 - 3, 40, w + 6, 6), tela)}</g>` : ''}</g>`
     return `<g transform="translate(${s * abre} 0)">${s < 0 ? pierna : `<g transform="scale(-1 1)">${pierna}</g>`}${pie(d, s * 42, cerca)}${s < 0 ? muslo : `<g transform="scale(-1 1)">${muslo}</g>`}</g>`
   }).join('')
@@ -246,22 +250,26 @@ function conBarra(d: Datos): string {
   return `<g class="g-todo ${d.pose === 'Piernas' ? 'g-sentadilla' : 'g-puntas'}">${patas}<g class="g-arriba">${melena(d)}${barra}${calzon}${cuerpo(d, false)}${cinturon(d)}${alCuello(d)}${brazos}${testa(d, 'cara')}</g></g>`
 }
 
+const ZETAS = '<g fill="none" stroke="#4f86e8" stroke-linejoin="round" stroke-linecap="round"><path d="M56-104h18L56-82h18" stroke-width="7"/><path d="M88-132h13L88-116h13" stroke-width="5"/></g>'
 function dormido(c: Aspecto): string {
   const manta = COLOR_TINTE[c.colorExtras === 'Blanco' ? 'Azul' : c.colorExtras], quien: Aspecto = { ...c, cara: c.cara === 'Máscara' ? 'Máscara' : 'Nada', barba: c.barba === 'Larga' ? 'Corta' : c.barba }
   const poner = (dibujo: string) => `<g transform="translate(-54 67) rotate(-5) scale(.84)">${dibujo}</g>`
   return `<g>${caja(-134, -64, 116, 60, '#fbfaf5', 8)}${caja(-134, -20, 116, 16, '#d5dcec', 6)}${poner(peloDetras(quien))}${poner(cabeza(quien, 'dormido'))}${caja(-22, -58, 156, 58, manta, 10)}${caja(-122, -22, 256, 22, manta, 7)}${caja(96, -58, 38, 58, sombra(manta), 10)}${caja(-122, -24, 150, 11, mezclar(manta, '#ffffff', 0.72), 4)}${caja(4, -60, 24, 47, mezclar(manta, '#ffffff', 0.72), 5)}${brillo(44, -49, 34)}</g>`
-    + '<g fill="none" stroke="#4f86e8" stroke-linejoin="round" stroke-linecap="round"><path d="M56-104h18L56-82h18" stroke-width="7"/><path d="M88-132h13L88-116h13" stroke-width="5"/></g>'
 }
 
-/** La persona entera, con el músculo de la pose marcado. Va dentro de un <svg viewBox={vistaDe(pose)}>. */
+/** La persona entera, con el músculo de la pose marcado, su borde blanco y su sombra. Va dentro de un <svg viewBox={vistaDe(pose)}>. */
 export function figuraEntera(c: Aspecto, pose: Pose): string {
-  if (pose === 'Descanso') return dormido(c)
+  if (pose === 'Descanso') { const cama = dormido(c); return contorno(cama) + cama + ZETAS }
+  const persona = `<g transform="translate(0 ${-LARGO})">${sinBorde(c, pose)}</g>`
+  return `<ellipse cx="0" cy="0" rx="${medidas(c).cintura + 44}" ry="7" fill="#04281a" opacity=".3"/>${contorno(persona)}${persona}`
+}
+function sinBorde(c: Aspecto, pose: Pose): string {
   const d: Datos = { ...medidas(c), c, pose, piel: COLOR_PIEL[c.piel], arriba: COLOR_TINTE[c.colorArriba], abajo: COLOR_TINTE[c.colorAbajo], extra: COLOR_TINTE[c.colorExtras], vestido: c.arriba !== 'Sin camiseta' }
   if (CON_BARRA.includes(pose)) return conBarra(d)
   if (DE_ESPALDAS.includes(pose)) return `<g class="g-todo g-rep gira"${estilo(d)}><g class="m-frente">${deFrente(d)}</g><g class="m-atras">${porDetras(d)}</g></g>`
   return `<g class="g-todo ${pose === 'Cardio' ? 'g-corre' : pose === 'Normal' ? '' : 'g-rep'} ${pose === 'Abdomen' ? 'g-encoge' : ''}"${estilo(d)}>${deFrente(d)}</g>`
 }
-export const vistaDe = (pose: Pose) => (pose === 'Descanso' ? '-142 -156 284 160' : '-150 -262 300 266')
+export const vistaDe = (pose: Pose) => (pose === 'Descanso' ? '-146 -160 292 168' : '-150 -264 300 272')
 
 /** Solo la cabeza, para los sitios pequeños. */
 export const figuraCara = (c: Companero) => peloDetras(c) + cabeza(c, 'cara', true)

@@ -2,6 +2,7 @@ import sharp from 'sharp'
 import { expect, it } from 'vitest'
 import { alAzar, type Aspecto, claveDe, conModelo, conNivel, MODELOS, nivelDe, NIVELES, textoNivel } from '../src/dominio/companero'
 import { escena, figuraCara, figuraEntera, type Pose } from '../src/dominio/figura'
+import { contorno } from '../src/dominio/trazos'
 import { AJUSTES_INICIALES, BARBAS, BOCAS, CABEZAS, CARAS, CEJAS, COMPANERO_INICIAL, type Companero, CUELLOS, DIBUJOS, esquemaAjustes, esquemaCompanero, FIGURAS, GESTOS, GRUPOS, MARCAS, NARICES, OJOS, PEINADOS, ROPA_ABAJO, ROPA_ARRIBA } from '../src/dominio/tipos'
 import { animarWebp } from '../src/dominio/webp'
 
@@ -25,6 +26,12 @@ it('cualquier combinación se dibuja entera, sin huecos ni etiquetas a medias', 
       expect(abiertas).toEqual([])
     }
   }
+})
+
+it('el borde blanco copia cada pieza del dibujo y solo usa blanco', () => {
+  const borde = contorno(figuraEntera({ ...COMPANERO_INICIAL, nivel: 3, anchura: 0 }, 'Bíceps'))
+  expect(new Set([...borde.matchAll(/ fill="([^"]+)"/g)].map((m) => m[1]))).toEqual(new Set(['#fff', 'none', '#04281a'])) // el último es la sombra del suelo
+  expect(borde).not.toMatch(/(fill="[^"]*"[^>]*){2}/)
 })
 
 it('la clave de las imágenes cambia con el aspecto, pero no con el nombre', () => {

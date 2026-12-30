@@ -68,7 +68,7 @@ export function Inicio() {
           <div className="min-w-0 flex-1"><h1 className="truncate text-[30px] leading-tight font-semibold">{d.ajustes.nombre ? `Hola, ${d.ajustes.nombre}` : 'A entrenar'}</h1><p>{fechaLarga(hoy)}</p></div>
           <Link to="/perfil" aria-label="Tu perfil" className="pulsable"><Avatar className="size-13 bg-verde" /></Link>
         </div>
-        <FiguraDelDia key={poses.join()} de={cuerpo.yo} poses={poses} className="absolute right-3 bottom-7 h-38 w-60" />
+        <FiguraDelDia key={poses.join()} de={cuerpo.yo} poses={poses} className="absolute right-3 bottom-10 h-38 w-60" />
       </header>
 
       <div className="entrada relative -mt-7 flex flex-col gap-6 rounded-t-[26px] bg-fondo px-5 pt-5 pb-7">

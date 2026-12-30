@@ -80,7 +80,7 @@ export function alAzar(actual: Companero, azar: () => number = Math.random): Com
 }
 
 /** Súbelo si cambias un dibujo: los teléfonos volverán a crear sus imágenes. */
-const DIBUJO = 5
+const DIBUJO = 6
 
 /** Un código corto que cambia si cambia el aspecto. Sirve de nombre para las imágenes de Android (nativo/retratos.ts). */
 export function claveDe({ nombre: _, ...aspecto }: Aspecto): string {

@@ -10,5 +10,15 @@ export const circulo = (x: number, y: number, radio: number, color: string) => `
 export const linea = (d: string, color: string, grosor = 5) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${grosor}" stroke-linecap="round" stroke-linejoin="round"/>`
 /** Un brazo o una pierna: una línea muy gorda con las puntas cuadradas */
 export const bloque = (d: string, grosor: number, color: string) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${grosor}" stroke-linecap="square" stroke-linejoin="miter"/>`
+/** Lo que sobresale el borde blanco */
+const BORDE = 4.5
+/** El borde de pegatina: el mismo dibujo en blanco y un poco más gordo, para ponerlo detrás. Se mueve igual porque conserva sus grupos. */
+export const contorno = (dibujo: string) =>
+  `<g class="g-borde">${dibujo.replace(/<(rect|path|circle)\b([^>]*?)\/>/g, (_, pieza: string, datos: string) => {
+    if (/ opacity="/.test(datos)) return '' // los brillos están dentro: no hacen falta
+    const grosor = Number(/ stroke-width="([\d.]+)"/.exec(datos)?.[1] ?? 0) + BORDE * 2, hueco = datos.includes(' fill="none"')
+    return `<${pieza}${datos.replace(/ (?:fill|stroke|stroke-width|stroke-linejoin)="[^"]*"/g, '')} fill="${hueco ? 'none' : '#fff'}" stroke="#fff" stroke-width="${grosor}" stroke-linejoin="round"/>`
+  })}</g>`
+
 /** El brillo en pastilla, la firma de este estilo */
 export const brillo = (x: number, y: number, ancho: number, alto = 6, fuerza = 0.38) => `<rect x="${x}" y="${y}" width="${ancho}" height="${alto}" rx="${Math.min(ancho, alto) / 2}" fill="#fff" opacity="${fuerza}"/>`
