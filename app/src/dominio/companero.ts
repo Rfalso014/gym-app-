@@ -20,8 +20,13 @@ export function mezclar(a: string, b: string, parte: number): string {
   return '#' + [0, 1, 2].map((i) => Math.round(canal(a, i) * (1 - parte) + canal(b, i) * parte).toString(16).padStart(2, '0')).join('')
 }
 
-/** Tu compañero tal y como está hoy: su aspecto y lo fuerte que se ha puesto */
-export type Aspecto = Companero & { nivel: number }
+/** Tu compañero tal y como se dibuja hoy. Lo calcula dominio/cuerpo.ts */
+export type Aspecto = Companero & {
+  /** Lo fuerte que está, de 0 a 7. Puede tener decimales */
+  nivel: number
+  /** Lo ancho que es: -1 delgado, 0 normal, 3 muy gordito */
+  anchura: number
+}
 
 /** Cuántos días hay que entrenar para llegar a cada nivel. El cuerpo de cada uno está en figura.ts. */
 export const NIVELES = [
@@ -31,7 +36,7 @@ export const NIVELES = [
 /** De 0 a 7, según los días distintos que has entrenado. */
 export const nivelDe = (dias: number) => NIVELES.findLastIndex((n) => dias >= n.dias)
 /** `parse` quita lo que guardaron versiones anteriores, como el cuerpo que se elegía en la 1.10 */
-export const conNivel = (c: Companero, dias: number): Aspecto => ({ ...esquemaCompanero.parse(c), nivel: nivelDe(dias) })
+export const conNivel = (c: Companero, dias: number): Aspecto => ({ ...esquemaCompanero.parse(c), nivel: nivelDe(dias), anchura: 0 })
 /** «Te faltan 2 días para el nivel 3» */
 export function textoNivel(dias: number): string {
   const sigue = NIVELES[nivelDe(dias) + 1]
@@ -75,7 +80,7 @@ export function alAzar(actual: Companero, azar: () => number = Math.random): Com
 }
 
 /** Súbelo si cambias un dibujo: los teléfonos volverán a crear sus imágenes. */
-const DIBUJO = 4
+const DIBUJO = 5
 
 /** Un código corto que cambia si cambia el aspecto. Sirve de nombre para las imágenes de Android (nativo/retratos.ts). */
 export function claveDe({ nombre: _, ...aspecto }: Aspecto): string {

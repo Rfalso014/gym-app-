@@ -62,7 +62,7 @@ export function Perfil() {
         <Titulo>Tú</Titulo>
         <div className={TARJETA}>
           <FilaEnlace Icono={UserRound} titulo="Tus datos" texto="Nombre, nacimiento y propósito" alPulsar={() => setHoja('datos')} />
-          <FilaEnlace Icono={PersonStanding} titulo="Tu compañero" texto={`Nivel ${mio.yo.nivel + 1} de 8. Cámbialo a tu gusto`} ruta="/companero" />
+          <FilaEnlace Icono={PersonStanding} titulo="Tu compañero" texto={`Nivel ${mio.nivel + 1} de 8. Cámbialo a tu gusto`} ruta="/companero" />
           <FilaEnlace Icono={Target} titulo="Tus metas" texto="Metas, retos e insignias" ruta="/objetivos" />
           <FilaEnlace Icono={Camera} titulo="Tus fotos" texto="Compara antes y después" ruta="/fotos" />
         </div>

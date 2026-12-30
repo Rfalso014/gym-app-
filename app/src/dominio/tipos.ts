@@ -139,6 +139,10 @@ export const ROPA_ARRIBA = ['Sin camiseta', 'Tirantes', 'Camiseta', 'Sudadera'] 
 export const DIBUJOS = ['Liso', 'Franja', 'Estrella', 'Rayo', 'Corazón', 'Número'] as const
 export const ROPA_ABAJO = ['Corto', 'Largo', 'Falda'] as const
 export const TINTES = ['Verde', 'Turquesa', 'Azul', 'Morado', 'Rosa', 'Rojo', 'Naranja', 'Amarillo', 'Negro', 'Blanco'] as const
+/** Tu complexión: qué le pasa a tu compañero si dejas de entrenar (dominio/cuerpo.ts) */
+export const COMPLEXIONES = ['Delgada', 'Media', 'Ancha'] as const
+export type Complexion = (typeof COMPLEXIONES)[number]
+
 export const esquemaCompanero = z.object({
   nombre: z.string().max(20).default(''),
   figura: z.enum(FIGURAS).default('Hombre'),
@@ -207,6 +211,12 @@ export const esquemaAjustes = z.object({
   tarjetas: z.enum(['suaves', 'vivas']).default('suaves'),
   /** Cómo es la persona que te acompaña */
   companero: esquemaCompanero.default(COMPANERO_INICIAL),
+  /** Sin valor: aún no se ha preguntado */
+  complexion: z.enum(COMPLEXIONES).optional(),
+  /** Si pasas meses sin entrenar, tu compañero pierde forma */
+  pierdeForma: z.boolean().default(true),
+  /** El día que lo volviste a encender: lo de antes no cuenta */
+  formaDesde: dia.optional(),
   sonidoAlarma: z.enum(SONIDOS).default('Campana'),
   /** Si hay tono, manda sobre el sonido */
   tonoAlarma: esquemaTono.optional(),
@@ -220,7 +230,7 @@ export type Ajustes = z.infer<typeof esquemaAjustes>
 export const AJUSTES_INICIALES: Ajustes = {
   id: 'ajustes', nombre: '', proposito: '', metaSemanal: 3, metaPasos: 8000, barra: 20, descanso: 90, sonido: true, vibracion: true,
   pantallaEncendida: true, recordatorios: false, horaRecordatorio: '18:00', sensorPasos: false,
-  tema: 'sistema', tono: 158, tarjetas: 'suaves', companero: COMPANERO_INICIAL, sonidoAlarma: 'Campana', sonidoRecordatorio: 'Normal', bienvenida: false,
+  tema: 'sistema', tono: 158, tarjetas: 'suaves', companero: COMPANERO_INICIAL, pierdeForma: true, sonidoAlarma: 'Campana', sonidoRecordatorio: 'Normal', bienvenida: false,
 }
 
 /** Imagen guardada: «progreso», «perfil» o la foto que pones a un ejercicio. */

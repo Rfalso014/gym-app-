@@ -73,9 +73,10 @@ async function hacer(quien: Aspecto, tipo: Tipo, pose: Pose, seguir: () => boole
     await pintar(lienzo, `<path d="M-999-999h1998v1998h-1998z" fill="#bfe3cd"/>${figuraCara(quien)}`, VISTA_CARA, 0)
     return aWebp(lienzo, 0.9)
   }
-  const [, , ancho, alto] = vistaDe(pose).split(' ').map(Number) as [number, number, number, number]
-  const lienzo = lienzoDe(520, Math.round((520 * alto) / ancho))
-  await pintar(lienzo, figuraEntera(quien, pose), vistaDe(pose), EMPIEZA)
+  // Con margen a los lados: los brazos más fuertes se salen de la vista normal. Lo que sobra se recorta.
+  const [x, y, ancho, alto] = vistaDe(pose).split(' ').map(Number) as [number, number, number, number], margen = 70
+  const lienzo = lienzoDe(760, Math.round((760 * alto) / (ancho + margen * 2)))
+  await pintar(lienzo, figuraEntera(quien, pose), `${x - margen} ${y} ${ancho + margen * 2} ${alto}`, EMPIEZA)
   return aWebp(recortar(lienzo), 0.9)
 }
 

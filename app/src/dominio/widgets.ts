@@ -1,5 +1,6 @@
 // Resumen que leen los widgets de Android. El otro lado es ResumenWidgets.java: si cambias un nombre aquí, cámbialo allí.
-import { claveDe, conNivel } from './companero'
+import { claveDe } from './companero'
+import { cuerpoDe } from './cuerpo'
 import { diasEntrenados, minutosAproximados, musculoPrincipal } from './entrenos'
 import { claveDia, semanaDe } from './fechas'
 import { avance, type Datos, describirObjetivo, totalPasos, valorActual } from './logros'
@@ -28,7 +29,7 @@ export function resumenWidgets(d: Datos, rutinas: Rutina[], objetivos: Objetivo[
     meta = { nombre, valor: actual === undefined ? '–' : `${num(actual)} ${unidad}`, texto: `Meta: ${num(o.meta)} ${unidad}`, parte: avance(o, actual) }
   }
   return {
-    clave: claveDe(conNivel(d.ajustes.companero, dias.size)),
+    clave: claveDe(cuerpoDe(d.ajustes, d.medidas, dias, hoy).yo),
     enCurso: d.sesiones.some((s) => s.fin === undefined),
     rutinas: Array.from({ length: 7 }, (_, dia) => {
       const suyas = rutinas.filter((r) => r.dias.includes(dia))

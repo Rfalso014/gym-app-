@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, ChevronRight, Dumbbell, Footprints, Play, Plus, ShieldCheck, Weight } from 'lucide-react'
+import { CalendarDays, ChevronRight, Dumbbell, Footprints, PersonStanding, Play, Plus, ShieldCheck, Weight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { AvisoActualizacion } from '../componentes/Actualizacion'
@@ -16,7 +16,7 @@ import { bd, esNuevo } from '../datos/bd'
 import { empezar, leerDatos } from '../datos/entrenar'
 import { useEjercicios } from '../datos/usar'
 import { diasEntrenados, entrenosEnSemana, minutosAproximados, musculosPorSeries, rachaSemanas, rutinasDelDia } from '../dominio/entrenos'
-import { conNivel } from '../dominio/companero'
+import { cuerpoDe, textoForma } from '../dominio/cuerpo'
 import { claveDia, fechaLarga, INICIALES, mismoDia, semanaDe, sumarDias } from '../dominio/fechas'
 import type { Pose } from '../dominio/figura'
 import { avance, describirObjetivo, totalPasos, valorActual } from '../dominio/logros'
@@ -40,6 +40,7 @@ export function Inicio() {
 
   const terminadas = d.sesiones.filter((s) => s.fin).sort((a, b) => b.inicio - a.inicio)
   const dias = diasEntrenados(d.sesiones)
+  const cuerpo = cuerpoDe(d.ajustes, d.medidas, dias, hoy)
   const hechos = entrenosEnSemana(dias, hoy)
   const meta = d.ajustes.metaSemanal
   const racha = rachaSemanas(dias, meta, hoy)
@@ -67,11 +68,12 @@ export function Inicio() {
           <div className="min-w-0 flex-1"><h1 className="truncate text-[30px] leading-tight font-semibold">{d.ajustes.nombre ? `Hola, ${d.ajustes.nombre}` : 'A entrenar'}</h1><p>{fechaLarga(hoy)}</p></div>
           <Link to="/perfil" aria-label="Tu perfil" className="pulsable"><Avatar className="size-13 bg-verde" /></Link>
         </div>
-        <FiguraDelDia key={poses.join()} de={conNivel(d.ajustes.companero, dias.size)} poses={poses} className="absolute right-3 bottom-7 h-38 w-60" />
+        <FiguraDelDia key={poses.join()} de={cuerpo.yo} poses={poses} className="absolute right-3 bottom-7 h-38 w-60" />
       </header>
 
       <div className="entrada relative -mt-7 flex flex-col gap-6 rounded-t-[26px] bg-fondo px-5 pt-5 pb-7">
         <AvisoActualizacion />
+        {cuerpo.forma.sinEntrenar > 0 && <Link to="/companero" className="pulsable block rounded-[22px] bg-melocoton p-4"><strong className="block text-lg leading-tight font-semibold">{d.ajustes.companero.nombre || 'Tu compañero'} te echa de menos</strong><span className="text-[15px]">{textoForma(cuerpo.forma).texto}</span></Link>}
         <Hoy rutinas={rutinas} hecho={dias.has(claveDia(hoy))} hoy={hoy} alEmpezar={(r) => empezar(r).then(() => navegar('/entrenar'), avisarError)} />
 
         <section className="flex flex-col gap-3">
@@ -90,6 +92,8 @@ export function Inicio() {
           </ol>
           <Link to="/calendario" className="pulsable flex min-h-12 items-center gap-2.5 rounded-[18px] bg-carta px-3.5 text-[15px]"><Llama apagada={!racha} className="h-7" /><span className="flex-1 font-semibold">{racha ? `${semanasTexto(racha)} de racha` : 'Enciende tu racha'}</span><span className="flex items-center gap-1.5 font-semibold text-acento"><CalendarDays size={20} aria-hidden />Calendario</span><ChevronRight size={20} className="text-gris" aria-hidden /></Link>
         </section>
+
+        {!d.ajustes.complexion && <div className="rounded-[22px] bg-verde px-4 py-1"><FilaEnlace Icono={PersonStanding} titulo="¿Cómo es tu cuerpo?" texto="Dilo y tu compañero se parecerá a ti" ruta="/companero" /></div>}
 
         {ultimo.length > 0 && (
           <section className="flex flex-col gap-3">

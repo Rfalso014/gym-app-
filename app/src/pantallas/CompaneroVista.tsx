@@ -8,8 +8,9 @@ import { avisarError } from '../componentes/Mensajes'
 import { Montes } from '../componentes/Montes'
 import { Grupo, Muestras } from '../componentes/Muestras'
 import { Pantalla } from '../componentes/Pantalla'
+import { TuCuerpo } from '../componentes/TuCuerpo'
 import { Boton, BotonIcono, Campo, Fichas, Interruptor, Pestanas } from '../componentes/ui'
-import { guardarAjustes } from '../datos/bd'
+import { guardarAjustes, leerAjustes } from '../datos/bd'
 import { leerCompanero } from '../datos/companero'
 import type { Pose } from '../dominio/figura'
 import { alAzar, COLOR_PELO, COLOR_PIEL, COLOR_TINTE } from '../dominio/companero'
@@ -23,14 +24,15 @@ type PropsParte = { yo: Companero; cambiar: (c: Partial<Companero>) => void }
 /** Aquí se cambia a tu compañero. Todo se guarda al tocarlo; la vista previa no se mueve de arriba. */
 export function CompaneroVista() {
   const datos = useLiveQuery(leerCompanero)
+  const ajustes = useLiveQuery(leerAjustes)
   const [parte, setParte] = useState<(typeof PARTES)[number]>('Persona')
   const [pose, setPose] = useState<Pose>('Bíceps')
   // El aspecto de antes de «Sorpréndeme» o de elegir otra persona, por si el nuevo no gusta
   const [anterior, setAnterior] = useState<Companero>()
   const vista = useRef<HTMLDivElement>(null)
-  if (!datos) return null
-  const { yo: aspecto, dias } = datos
-  const { nivel: _, ...yo } = aspecto // el nivel no se guarda: sale de tus entrenamientos
+  if (!datos || !ajustes) return null
+  const { yo: aspecto, dias, nivel } = datos
+  const { nivel: _, anchura: __, ...yo } = aspecto // el cuerpo no se guarda: sale de tus datos
   const guardar = (companero: Companero) => void guardarAjustes({ companero }).catch(avisarError)
   const cambiar = (c: Partial<Companero>) => guardar({ ...yo, ...c })
   // Cada pestaña empieza por arriba, no donde dejaste la anterior
@@ -50,11 +52,12 @@ export function CompaneroVista() {
 
       {parte === 'Persona' && (
         <>
-          <section className="rounded-[22px] bg-melocoton p-4"><Nivel de={aspecto} dias={dias} /></section>
+          <section className="rounded-[22px] bg-melocoton p-4"><Nivel nivel={nivel} dias={dias} /></section>
+          <TuCuerpo cuerpo={datos} ajustes={ajustes} />
           <Grupo titulo="Empieza por una"><ElegirModelo de={yo} alElegir={reemplazar} /></Grupo>
           <Opciones titulo="Figura" lista={FIGURAS} elegida={yo.figura} alElegir={(figura) => cambiar({ figura })} />
           <Muestras titulo="Color de la piel" opciones={PIELES} elegida={yo.piel} color={(o) => COLOR_PIEL[o]} alElegir={(piel) => cambiar({ piel })} />
-          <Grupo titulo="Así se pone fuerte"><Evolucion de={aspecto} /></Grupo>
+          <Grupo titulo="Así se pone fuerte"><Evolucion de={aspecto} actual={nivel} /></Grupo>
           <Campo etiqueta="Nombre" placeholder="El que quieras" maxLength={20} defaultValue={yo.nombre} onChange={(e) => cambiar({ nombre: e.target.value.trim() })} />
         </>
       )}

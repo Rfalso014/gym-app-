@@ -42,7 +42,7 @@ export function SesionVista() {
   const { sesion, series, logros, maximos, otraHoy } = datos
   if (!sesion.fin) return <Navigate to="/entrenar" replace />
   // Un segundo entrenamiento el mismo día no suma otro día
-  const subio = !otraHoy && mio.yo.nivel > nivelDe(mio.dias - 1)
+  const subio = !otraHoy && mio.nivel > nivelDe(mio.dias - 1)
   const kilos = volumen(series, (x) => ver(x).tipo)
   const resumen = [[String(series.length), series.length === 1 ? 'serie hecha' : 'series hechas', 'bg-azul'], [num(kilos, 0), 'kilos levantados', 'bg-arena']]
 
@@ -58,7 +58,7 @@ export function SesionVista() {
       {recien && (
         <>
           <div className="relative grid h-64 place-items-center overflow-hidden rounded-[22px] bg-verde"><Montes cielo="verde" className="absolute inset-0 size-full" /><Figura de={mio.yo} pose={musculoPrincipal(series.map((x) => ({ ejercicioId: x.ejercicioId, series: 1 })), (x) => ver(x).grupo)} mueve className="salta relative h-60 max-w-full" /></div>
-          {subio && <section role="status" className="flex items-center gap-3 rounded-[22px] bg-melocoton p-4"><Figura de={{ ...mio.yo, nivel: mio.yo.nivel - 1 }} className="w-20 shrink-0" /><ArrowRight size={22} className="shrink-0" aria-hidden /><Figura de={mio.yo} className="w-24 shrink-0" /><p className="min-w-0 flex-1"><strong className="block text-lg leading-tight font-semibold">¡Más fuerte!</strong>Nivel {mio.yo.nivel + 1}: {NIVELES[mio.yo.nivel]!.nombre}</p></section>}
+          {subio && <section role="status" className="flex items-center gap-3 rounded-[22px] bg-melocoton p-4"><Figura de={{ ...mio.yo, nivel: mio.nivel - 1 }} className="w-20 shrink-0" /><ArrowRight size={22} className="shrink-0" aria-hidden /><Figura de={{ ...mio.yo, nivel: mio.nivel }} className="w-24 shrink-0" /><p className="min-w-0 flex-1"><strong className="block text-lg leading-tight font-semibold">¡Más fuerte!</strong>Nivel {mio.nivel + 1}: {NIVELES[mio.nivel]!.nombre}</p></section>}
           <h2 className="-mb-2 text-xl font-semibold">{sesion.nombre}</h2>
         </>
       )}

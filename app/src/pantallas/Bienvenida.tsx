@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ElegirModelo } from '../componentes/ElegirModelo'
 import { Figura } from '../componentes/Figura'
+import { ComoSoy, ElegirComplexion } from '../componentes/TuCuerpo'
 import { Avatar, ponerFotoPerfil } from '../componentes/Avatar'
 import { BotonFoto } from '../componentes/BotonFoto'
 import { ElegirDias } from '../componentes/Elegir'
@@ -14,9 +15,10 @@ import { Pantalla } from '../componentes/Pantalla'
 import { Boton, BotonIcono, Campo, CampoNumero, Interruptor } from '../componentes/ui'
 import { bd, guardarAjustes, leerAjustes, nuevoId } from '../datos/bd'
 import { activarSensor } from '../datos/pasos'
+import { cuerpoDe } from '../dominio/cuerpo'
 import { claveDia, edad, textoDias } from '../dominio/fechas'
 import { PROPOSITOS, rutinasDeInicio } from '../dominio/plantillas'
-import type { Ajustes } from '../dominio/tipos'
+import type { Ajustes, Medida } from '../dominio/tipos'
 import { permitirAvisos } from '../nativo/avisos'
 import { enAndroid } from '../nativo/telefono'
 
@@ -25,8 +27,8 @@ const ULTIMO = 7
 
 /** Introducción y primeros datos. Se ve la primera vez que se abre la app; se puede repetir desde Perfil. */
 export function Bienvenida() {
-  const guardado = useLiveQuery(async () => ({ ajustes: await leerAjustes(), rutinas: await bd.rutinas.count() }))
-  return guardado && <Pasos a={guardado.ajustes} hayRutinas={guardado.rutinas > 0} />
+  const guardado = useLiveQuery(async () => ({ ajustes: await leerAjustes(), rutinas: await bd.rutinas.count(), medidas: await bd.medidas.toArray() }))
+  return guardado && <Pasos a={guardado.ajustes} hayRutinas={guardado.rutinas > 0} medidas={guardado.medidas} />
 }
 
 function Lamina({ color, children }: { color: string; children: ReactNode }) {
@@ -34,7 +36,7 @@ function Lamina({ color, children }: { color: string; children: ReactNode }) {
 }
 const Lema = ({ titulo, texto }: { titulo: string; texto: string }) => <div><h1 className="text-[30px] leading-[1.12] font-semibold text-balance">{titulo}</h1><p className="mt-2.5 text-[17px] leading-relaxed text-gris">{texto}</p></div>
 
-function Pasos({ a, hayRutinas }: { a: Ajustes; hayRutinas: boolean }) {
+function Pasos({ a, hayRutinas, medidas }: { a: Ajustes; hayRutinas: boolean; medidas: Medida[] }) {
   const navegar = useNavigate()
   const [paso, setPaso] = useState(0)
   const [peso, setPeso] = useState<number>()
@@ -44,6 +46,8 @@ function Pasos({ a, hayRutinas }: { a: Ajustes; hayRutinas: boolean }) {
   const [ocupado, setOcupado] = useState(false)
   const guardar = (c: Partial<Ajustes>) => void guardarAjustes(c).catch(avisarError)
   const anios = edad(a.nacimiento)
+  // Lo escrito aquí aún no está guardado, pero tu compañero ya se parece a ti
+  const cuerpo = cuerpoDe(a, peso === undefined && altura === undefined ? medidas : [{ id: 'nueva', fecha: Date.now(), peso, altura }], new Set(), new Date())
   const propuestas = rutinasDeInicio(a.metaSemanal, a.proposito, nuevoId)
 
   async function terminar(completa: boolean) {
@@ -60,7 +64,7 @@ function Pasos({ a, hayRutinas }: { a: Ajustes; hayRutinas: boolean }) {
   const pedir = async (tarea: () => Promise<unknown>) => { setOcupado(true); try { await tarea() } catch (e) { avisarError(e) } finally { setOcupado(false) } }
 
   const PASOS: ReactNode[] = [
-    <><Lamina color="bg-verde"><Montes cielo="verde" className="absolute inset-0 size-full" /><Figura de={{ ...a.companero, nivel: 0 }} mueve className="relative w-72 max-w-full" /></Lamina><Lema titulo="Tu entrenamiento, sin complicaciones" texto="Abre la app, mira qué toca hoy y empieza. Tus datos se quedan en tu teléfono." /></>,
+    <><Lamina color="bg-verde"><Montes cielo="verde" className="absolute inset-0 size-full" /><Figura de={{ ...a.companero, nivel: 0, anchura: 0 }} mueve className="relative w-72 max-w-full" /></Lamina><Lema titulo="Tu entrenamiento, sin complicaciones" texto="Abre la app, mira qué toca hoy y empieza. Tus datos se quedan en tu teléfono." /></>,
     <><Lamina color="bg-melocoton"><span className="flex h-full gap-6 py-5"><FiguraMuscular principal="Pecho" secundarios={['Hombros', 'Bíceps']} className="h-full" /><FiguraMuscular principal="Espalda" secundarios={['Tríceps', 'Hombros']} className="h-full" /></span></Lamina><Lema titulo="Una serie cada vez" texto="Ves el peso de la última vez, lo ajustas y marcas la serie. El descanso empieza solo y te avisa al terminar." /></>,
     <><Lamina color="bg-azul"><svg viewBox="0 0 300 180" aria-hidden className="w-72 max-w-full"><path d="M12 158L82 122 150 128 220 72 288 26" fill="none" stroke="var(--acento)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" className="traza" /><circle cx="288" cy="26" r="10" fill="var(--musculo)" /></svg></Lamina><Lema titulo="Mira cómo avanzas" texto="Fuerza, medidas, fotos y metas en un mismo sitio." /></>,
     <>
@@ -71,9 +75,12 @@ function Pasos({ a, hayRutinas }: { a: Ajustes; hayRutinas: boolean }) {
       {anios !== undefined && <p role="status" className="text-[17px]">Tienes <strong className="font-semibold">{anios} {anios === 1 ? 'año' : 'años'}</strong></p>}
     </>,
     <>
-      <Lema titulo="Tu punto de partida" texto="Sirve para medir tu avance. Puedes dejarlo en blanco y anotarlo otro día." />
-      <CampoNumero etiqueta="Peso, kg" minimo={20} maximo={400} valor={peso} alCambiar={setPeso} />
-      <CampoNumero etiqueta="Altura, cm" minimo={80} maximo={250} valor={altura} alCambiar={setAltura} />
+      <Lema titulo="¿Cómo es tu cuerpo?" texto="Tu compañero se parecerá a ti. Puedes dejarlo en blanco y ponerlo otro día." />
+      <div className="grid grid-cols-2 gap-3">
+        <CampoNumero etiqueta="Peso, kg" minimo={20} maximo={400} valor={peso} alCambiar={setPeso} />
+        <CampoNumero etiqueta="Altura, cm" minimo={80} maximo={250} valor={altura} alCambiar={setAltura} />
+      </div>
+      <ElegirComplexion de={a.companero} elegida={a.complexion} alElegir={(complexion) => guardar({ complexion })} />
     </>,
     <>
       <Lema titulo="¿Qué buscas?" texto="Con esto preparamos tus primeras rutinas." />
@@ -83,7 +90,7 @@ function Pasos({ a, hayRutinas }: { a: Ajustes; hayRutinas: boolean }) {
       <h2 className="text-xl font-semibold">¿Cuántos días por semana?</h2>
       <ElegirDias elegido={a.metaSemanal} alElegir={(n) => guardar({ metaSemanal: n })} />
     </>,
-    <><Lema titulo="Elige tu compañero" texto="Empieza delgado y se pone fuerte contigo. En Perfil puedes cambiarle el pelo, la cara y la ropa." /><Figura de={{ ...a.companero, nivel: 0 }} mueve className="mx-auto h-44 max-w-full" /><ElegirModelo de={a.companero} alElegir={(companero) => guardar({ companero })} /></>,
+    <><Lema titulo="Elige tu compañero" texto="Se pone fuerte contigo. En Perfil puedes cambiarle el pelo, la cara y la ropa." /><Figura de={cuerpo.yo} mueve className="mx-auto h-44 max-w-full" />{cuerpo.anchura !== undefined && <section className="rounded-[22px] bg-melocoton p-4"><ComoSoy cuerpo={cuerpo} /></section>}<ElegirModelo de={a.companero} alElegir={(companero) => guardar({ companero })} /></>,
     <>
       <Lema titulo="Todo listo" texto="Dos permisos ayudan a que funcione mejor. Puedes dejarlos para luego." />
       <Permiso Icono={Footprints} titulo="Contar tus pasos" texto="Usa el sensor del teléfono" hecho={a.sensorPasos} ocupado={ocupado} alActivar={() => pedir(activarSensor)} />

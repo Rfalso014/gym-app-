@@ -2,7 +2,7 @@ import { claveDe, conModelo, MODELOS } from '../dominio/companero'
 import type { Companero } from '../dominio/tipos'
 import { Cara } from './Figura'
 
-const igual = (a: Companero, b: Companero) => claveDe({ ...a, nivel: 0 }) === claveDe({ ...b, nivel: 0 })
+const igual = (a: Companero, b: Companero) => claveDe({ ...a, nivel: 0, anchura: 0 }) === claveDe({ ...b, nivel: 0, anchura: 0 })
 
 /** Doce personas ya preparadas. Son un punto de partida: después se cambian. */
 export function ElegirModelo({ de, alElegir }: { de: Companero; alElegir: (c: Companero) => void }) {

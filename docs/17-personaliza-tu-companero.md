@@ -18,6 +18,24 @@ Empieza muy delgado y crece con los **días que has entrenado**: hay ocho nivele
 
 El nivel **no se guarda**: `datos/companero.ts` lo calcula cada vez a partir de tus entrenamientos. Así no puede estar mal, y si borras uno, también baja. El tamaño de cada parte sale de `CRECE`, en `figura.ts`: dice cómo es en el primer nivel y en el último, y los de en medio se calculan.
 
+## Se parece a ti
+La app te pregunta tu complexión, tu peso y tu altura (en la bienvenida o en Tu compañero). Todo se calcula en `dominio/cuerpo.ts`:
+
+- **Peso y altura:** se usa el índice de masa corporal (peso ÷ altura²). De ahí sale `anchura`, de -1 (delgado) a 3 (muy gordito). Cuenta el **primer peso de cada mes**, para que no cambie de un día para otro.
+- **No distingue el músculo de la grasa.** Por eso la app avisa de que es solo para el dibujo, y la complexión lo corrige: «Delgada» quita un paso de más y «Ancha» quita el «delgado».
+- **Con menos de 18 años no se usa:** esas tablas son para adultos.
+
+## Pierde forma por meses
+Cada **mes entero** sin entrenar quita un paso, hasta cuatro. Al volver, cada mes entrenando devuelve uno. Tu nivel y tus récords no cambian: solo el dibujo.
+
+| Complexión | A los cuatro meses |
+|---|---|
+| Delgada | Flaco, sin músculo |
+| Media | Menos músculo y algo más ancho |
+| Ancha | Gordito, con la mitad del músculo |
+
+«Que cambie si no entreno» lo apaga. Al encenderlo otra vez se guarda ese día (`formaDesde`) y lo anterior no cuenta: así no pagas unas vacaciones.
+
 ## Un ejercicio para cada músculo
 | Músculo | Qué hace |
 |---|---|
@@ -57,6 +75,8 @@ En el recordatorio se ve de cerca, para que el músculo salga grande. Si toca pi
 | Archivo | Qué hace |
 |---|---|
 | `dominio/tipos.ts` | La lista de opciones (`esquemaCompanero`) |
+| `dominio/cuerpo.ts` | Lo ancho que es y la forma que pierde o recupera |
+| `componentes/TuCuerpo.tsx` | Las preguntas y los textos |
 | `datos/companero.ts` | Tu compañero de hoy, con su nivel |
 | `dominio/companero.ts` | Los niveles, los colores, las doce personas, el azar y la clave de cada aspecto |
 | `dominio/cabeza.ts` | Peinados, cara, barba, gafas, máscara y gorros |

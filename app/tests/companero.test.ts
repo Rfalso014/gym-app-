@@ -9,12 +9,12 @@ const POSES: Pose[] = [...GRUPOS, 'Normal', 'Descanso']
 
 it('cualquier combinación se dibuja entera, sin huecos ni etiquetas a medias', () => {
   const variantes: Partial<Aspecto>[] = [
-    ...MODELOS, ...NIVELES.map((_, nivel) => ({ nivel })), ...PEINADOS.flatMap((peinado) => CABEZAS.map((cabeza) => ({ peinado, cabeza }))), ...BARBAS.map((barba) => ({ barba })), ...GESTOS.map((gesto) => ({ gesto })),
+    ...MODELOS, ...NIVELES.map((_, nivel) => ({ nivel })), ...[-1, -0.5, 0.5, 1, 2, 3].flatMap((anchura) => [0, 3.4, 7].flatMap((nivel) => ROPA_ARRIBA.map((arriba) => ({ anchura, nivel, arriba })))), ...PEINADOS.flatMap((peinado) => CABEZAS.map((cabeza) => ({ peinado, cabeza }))), ...BARBAS.map((barba) => ({ barba })), ...GESTOS.map((gesto) => ({ gesto })),
     ...OJOS.map((ojos) => ({ ojos, pestanas: true })), ...BOCAS.map((boca) => ({ boca })), ...CEJAS.map((cejas) => ({ cejas })), ...NARICES.map((nariz) => ({ nariz })), ...MARCAS.map((marca) => ({ marca })), ...DIBUJOS.map((dibujo) => ({ dibujo })),
     ...CARAS.map((cara) => ({ cara })), ...CUELLOS.map((cuello) => ({ cuello })), ...ROPA_ARRIBA.flatMap((arriba) => ROPA_ABAJO.map((abajo) => ({ arriba, abajo }))), { munequeras: false, guantes: true, cinturon: true, capa: true },
   ]
   for (const figura of FIGURAS) for (const v of variantes) {
-    const quien = { ...COMPANERO_INICIAL, nivel: 4, ...v, figura }
+    const quien = { ...COMPANERO_INICIAL, nivel: 4, anchura: 0, ...v, figura }
     for (const dibujo of [figuraCara(quien), escena(quien, 'Pecho'), ...POSES.map((p) => figuraEntera(quien, p))]) {
       expect(dibujo).not.toMatch(/undefined|NaN|\[object/)
       const abiertas: string[] = []
@@ -28,10 +28,10 @@ it('cualquier combinación se dibuja entera, sin huecos ni etiquetas a medias', 
 })
 
 it('la clave de las imágenes cambia con el aspecto, pero no con el nombre', () => {
-  const de = (c: Partial<Aspecto>) => claveDe({ ...COMPANERO_INICIAL, nivel: 0, ...c })
+  const de = (c: Partial<Aspecto>) => claveDe({ ...COMPANERO_INICIAL, nivel: 0, anchura: 0, ...c })
   expect(de({})).toMatch(/^[0-9a-f]{8}$/)
   expect(de({ nombre: 'Rocky' })).toBe(de({}))
-  expect(new Set([de({}), de({ pelo: 'Azul' }), de({ colorArriba: 'Verde' }), de({ colorExtras: 'Azul' }), de({ figura: 'Mujer' }), de({ nivel: 1 })]).size).toBe(6)
+  expect(new Set([de({}), de({ pelo: 'Azul' }), de({ colorArriba: 'Verde' }), de({ colorExtras: 'Azul' }), de({ figura: 'Mujer' }), de({ nivel: 1 }), de({ anchura: 1 })]).size).toBe(7)
 })
 
 it('empieza delgado y crece con los días entrenados', () => {

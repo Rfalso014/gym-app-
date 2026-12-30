@@ -19,7 +19,7 @@ async function foto(svg) {
   return sharp(await pagina.locator('svg').screenshot({ omitBackground: true }))
 }
 
-const DE_FABRICA = { ...COMPANERO_INICIAL, nivel: 0 }
+const DE_FABRICA = { ...COMPANERO_INICIAL, nivel: 0, anchura: 0 }
 fs.rmSync(SALIDA, { recursive: true, force: true })
 fs.mkdirSync(SALIDA, { recursive: true })
 await guardar('cara', (await foto(`<svg class="figura cara" width="192" height="192" viewBox="${VISTA_CARA}">${figuraCara(COMPANERO_INICIAL)}</svg>`)).flatten({ background: '#bfe3cd' }).webp({ quality: 90 }))

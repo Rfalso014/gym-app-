@@ -13,7 +13,7 @@ export type Pose = Grupo | 'Normal' | 'Descanso'
 const DE_ESPALDAS: Pose[] = ['Espalda', 'Tríceps', 'Glúteos'] // se da la vuelta
 const CON_BARRA: Pose[] = ['Piernas', 'Pantorrillas']
 
-/** Cómo es el cuerpo. Crece con tu nivel: empieza delgado y acaba enorme. */
+/** Cómo es el cuerpo. El nivel lo pone fuerte y la anchura lo hace más ancho, como un bloque. */
 type Medidas = {
   /** Del centro al lado del pecho */
   hombro: number
@@ -27,10 +27,11 @@ const CRECE: Record<Companero['figura'], Record<keyof Medidas, readonly [number,
   Hombre: { hombro: [25, 58], cintura: [21, 36], brazo: [0.9, 1.1], grosor: [0.4, 1.25] },
   Mujer: { hombro: [22, 49], cintura: [20, 35], brazo: [0.84, 1], grosor: [0.38, 1.08] },
 }
-function medidas({ figura, nivel }: Aspecto): Medidas {
+function medidas({ figura, nivel, anchura }: Aspecto): Medidas {
   const parte = Math.min(1, nivel / (NIVELES.length - 1)), c = CRECE[figura]
   const entre = ([a, b]: readonly [number, number]) => a + (b - a) * parte
-  return { hombro: Math.round(entre(c.hombro)), cintura: Math.round(entre(c.cintura)), brazo: r2(entre(c.brazo)), grosor: r2(entre(c.grosor)) }
+  const mas = Math.max(0, anchura), menos = Math.max(0, -anchura)
+  return { hombro: Math.round(entre(c.hombro) + mas * 7 - menos * 4), cintura: Math.round(entre(c.cintura) + mas * 13 - menos * 3), brazo: r2(entre(c.brazo)), grosor: r2(entre(c.grosor) * (1 - menos * 0.2) + mas * 0.17) }
 }
 const r2 = (n: number) => Math.round(n * 100) / 100
 
@@ -124,7 +125,14 @@ function aparato(d: Datos): string {
 }
 
 /** El tronco: casi un cuadrado. Los más fuertes se estrechan hacia abajo y la mujer tiene cintura. */
-function tronco({ c, hombro: h, cintura: CINTURA }: Datos, desde = -h + 2): string {
+/** Del centro al lado de la barriga, en un cuerpo ancho */
+const barriga = ({ c, hombro: h, cintura }: Datos) => r2(Math.max(h - Math.max(0, 1 - c.anchura) * (h - cintura), cintura))
+function tronco(d: Datos, desde = -d.hombro + 2): string {
+  const { c, hombro: h, cintura: CINTURA } = d
+  if (c.anchura > 0) { // un bloque: la barriga, tan ancha como el pecho o más
+    const q = barriga(d), izquierda = desde > 0 ? `H${desde}` : `H${r2(-q + 2)}V-84L${-h + 2}-106`
+    return `M${desde}-106H${h}L${q}-84V-42${izquierda}Z`
+  }
   if (c.figura === 'Mujer') return `M${desde}-106H${h}V-86L${CINTURA - 7}-66L${CINTURA}-40H${-CINTURA + 2}L${-CINTURA + 9}-66L${-h + 2}-86Z`
   return `M${desde}-106H${h}V-86L${Math.min(h, CINTURA + 3)}-40H${-Math.min(h, CINTURA + 1)}L${-h + 2}-86Z`
 }
@@ -135,7 +143,8 @@ function estampado(d: Datos): string {
   const color = COLOR_TINTE[d.c.colorDibujo], h = d.hombro
   switch (d.c.dibujo) {
     case 'Liso': return ''
-    case 'Franja': return forma(`M${-h + 2 + Math.max(0, (h - CINTURA) * 0.25)}-80H${h - Math.max(0, (h - CINTURA) * 0.25)}L${Math.min(h, CINTURA + 5) - (d.c.figura === 'Mujer' ? 7 : 0)}-67H${-Math.min(h, CINTURA + 4) + (d.c.figura === 'Mujer' ? 7 : 0)}Z`, color)
+    case 'Franja': if (d.c.anchura > 0) return forma(`M${-barriga(d)}-80H${barriga(d) + 2}V-67H${-barriga(d)}Z`, color)
+      return forma(`M${-h + 2 + Math.max(0, (h - CINTURA) * 0.25)}-80H${h - Math.max(0, (h - CINTURA) * 0.25)}L${Math.min(h, CINTURA + 5) - (d.c.figura === 'Mujer' ? 7 : 0)}-67H${-Math.min(h, CINTURA + 4) + (d.c.figura === 'Mujer' ? 7 : 0)}Z`, color)
     case 'Estrella': return forma('M-5-92l6 12 13 2-9.500 9 2.300 13L-5-62l-11.800 6 2.300-13-9.500-9 13-2Z', color)
     case 'Rayo': return forma('M4-94L-19-70H-8L-14-51L11-76H-1Z', color)
     case 'Corazón': return forma('M-5-55L-21-71V-82L-15-88H-9L-5-84L-1-88H5L11-82V-71Z', color)
@@ -147,11 +156,12 @@ function cuerpo(d: Datos, atras: boolean): string {
   const { c, hombro: h, cintura: CINTURA } = d, base = tronco(d), ropa = d.vestido ? d.arriba : d.piel
   const medio = Math.round(h / 2)
   let dibujo = suave(base, ropa, 4)
+  if (c.anchura >= 1.5 && !atras) dibujo += d.vestido ? '' : caja(-9, -54, 8, 6, sombraPiel(d.piel, 0.35), 3)
   if (!d.vestido && c.figura === 'Mujer') dibujo += forma(`M${-h}-108H${h + 2}V-85L${CINTURA - 4}-74H${-CINTURA + 6}L${-h}-85Z`, d.arriba)
-  if (!d.vestido && c.figura === 'Hombre' && !atras && c.nivel > 2) dibujo += [[-25, -78, 21], [2, -78, 21], [-17, -64, 13], [2, -64, 13], [-17, -54, 13], [2, -54, 13]].map(([x, y, w]) => caja(x!, y!, w!, 5, sombraPiel(d.piel, 0.28), 2)).join('')
+  if (!d.vestido && c.figura === 'Hombre' && !atras && c.nivel > 2 && c.anchura < 1) dibujo += [[-25, -78, 21], [2, -78, 21], [-17, -64, 13], [2, -64, 13], [-17, -54, 13], [2, -54, 13]].map(([x, y, w]) => caja(x!, y!, w!, 5, sombraPiel(d.piel, 0.28), 2)).join('')
   if (d.vestido && !atras) dibujo += estampado(d)
   // La derecha y lo que hay bajo la barbilla quedan en sombra
-  dibujo += `<g opacity=".24">${suave(tronco(d, medio).replace(/H-[\d.]+L-[\d.]+-66L-[\d.]+-86Z$|H-[\d.]+L-[\d.]+-86Z$/, `H${medio}Z`), '#3a0f45', 4)}${caja(-h, -108, h * 2 + 2, 13, '#3a0f45', 0)}</g>`
+  dibujo += `<g opacity=".24">${suave(c.anchura > 0 ? tronco(d, medio) : tronco(d, medio).replace(/H-[\d.]+L-[\d.]+-66L-[\d.]+-86Z$|H-[\d.]+L-[\d.]+-86Z$/, `H${medio}Z`), '#3a0f45', 4)}${caja(-h, -108, h * 2 + 2, 13, '#3a0f45', 0)}</g>`
   if (c.arriba === 'Sudadera') dibujo += atras ? caja(-26, -106, 52, 22, sombra(d.arriba), 5) : caja(-20, -100, 4, 18, '#fff', 2) + caja(4, -100, 4, 18, '#fff', 2) + (c.dibujo === 'Liso' && d.pose !== 'Abdomen' ? caja(-22, -64, 40, 17, sombra(d.arriba, 0.2), 4) : '')
   return dibujo
 }
@@ -186,7 +196,13 @@ function alCuello({ c }: Datos): string {
 
 /** La capa, detrás de todo */
 const capa = (d: Datos) => (d.c.capa ? `<g class="g-capa">${suave(`M${-d.hombro}-102H${d.hombro}L${d.hombro + 28}-10H${-d.hombro - 26}Z`, sombra(d.extra), 4)}${suave(`M${-d.hombro}-102h10L${-d.hombro - 4}-10H${-d.hombro - 26}Z`, d.extra, 4)}</g>` : '')
-const testa = (d: Datos, modo: 'cara' | 'atras') => `<g class="g-cabeza">${cabeza(d.c, modo, d.pose === 'Normal')}</g>`
+/** La cara también se ensancha un poco, por abajo */
+function mofletes({ c, piel }: Datos): string {
+  if (c.anchura <= 0 || c.cara === 'Máscara' || c.cabeza === 'Capucha') return ''
+  const k = 3 * c.anchura
+  return caja(r2(-60 - k), -136, r2(60 + k), 40, piel, 9) + caja(0, -136, r2(54 + k), 40, sombraPiel(piel), 9)
+}
+const testa = (d: Datos, modo: 'cara' | 'atras') => `<g class="g-cabeza">${modo === 'cara' ? mofletes(d) : ''}${cabeza(d.c, modo, d.pose === 'Normal')}</g>`
 const melena = (d: Datos) => `<g class="g-cabeza">${peloDetras(d.c)}</g>`
 
 function deFrente(d: Datos): string {
@@ -211,16 +227,16 @@ function porDetras(d: Datos): string {
 
 /** Sentadilla con la barra sobre los hombros. Sin capa: taparía las piernas. */
 function conBarra(d: Datos): string {
-  const lados = [-1, 1] as const, largo = d.c.abajo === 'Largo', w = anchoPierna(d), q = d.cintura
+  const lados = [-1, 1] as const, largo = d.c.abajo === 'Largo', w = anchoPierna(d), q = d.cintura, abre = d.c.anchura > 0 ? Math.max(0, q - 28) : 0 // un cuerpo ancho separa más las piernas
   const patas = lados.map((s) => {
     const cerca = s < 0, piel = cerca ? d.piel : sombraPiel(d.piel), tela = cerca ? d.abajo : sombra(d.abajo)
     // Se dibujan como la izquierda y se refleja la derecha; el pie no, porque los dos miran al mismo lado
     const pierna = caja(-42 - w / 2, -38, w, 28, largo ? tela : piel, 0) + musculo(d, 'Pantorrillas', placa(-46 - w / 2, -40, w + 7, 24, 5), largo ? tela : piel)
     const muslo = `<g class="g-muslo">${bloque('M-40-37L-14-47', w + 2, tela)}${d.pose === 'Piernas' ? `<g transform="rotate(-24 -29 -42)">${musculo(d, 'Piernas', placa(-50, -42 - w / 2 - 3, 40, w + 6, 6), tela)}</g>` : ''}</g>`
-    return `${s < 0 ? pierna : `<g transform="scale(-1 1)">${pierna}</g>`}${pie(d, s * 42, cerca)}${s < 0 ? muslo : `<g transform="scale(-1 1)">${muslo}</g>`}`
+    return `<g transform="translate(${s * abre} 0)">${s < 0 ? pierna : `<g transform="scale(-1 1)">${pierna}</g>`}${pie(d, s * 42, cerca)}${s < 0 ? muslo : `<g transform="scale(-1 1)">${muslo}</g>`}</g>`
   }).join('')
   const barra = `<g transform="translate(0 -91)">${barraLarga(136, 37)}</g>`
-  const g = r2(26 * d.grosor), x = ejeBrazo(d), codo = Math.min(d.hombro + 26, 82), mano = Math.min(d.hombro + 40, 90)
+  const g = r2(26 * d.grosor), x = ejeBrazo(d), codo = Math.max(Math.min(d.hombro + 26, 82), d.hombro + 8), mano = Math.max(Math.min(d.hombro + 40, 90), d.hombro + 16)
   const brazos = lados.map((s) => {
     const cerca = s > 0, tono = (color: string) => (cerca ? color : sombra(color)), piel = cerca ? d.piel : sombraPiel(d.piel), tela = d.c.arriba === 'Sudadera' ? tono(d.arriba) : piel
     return `<path d="M${s * x}-86L${s * codo}-62L${s * mano}-84" fill="none" stroke="${tela}" stroke-width="${g}" stroke-linejoin="bevel"/>${d.c.arriba === 'Camiseta' ? bloque(`M${s * x}-86L${s * (x + 8)}-79`, g + 3, tono(d.arriba)) : ''}`
