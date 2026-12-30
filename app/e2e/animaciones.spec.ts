@@ -15,9 +15,8 @@ async function simularTelefono(page: Page, fallos = 0, gif = GIF) {
     w.pedidas = []
     w.androidBridge = { postMessage() {} }
     w.Capacitor = {
-      PluginHeaders: [{ name: 'Animaciones', methods: [{ name: 'animacion', rtype: 'promise' }, { name: 'pasos', rtype: 'promise' }] }],
-      nativePromise: async (_: string, metodo: string, o: { codigo: string }) => {
-        if (metodo === 'pasos') return { pasos: ['Stand tall.', 'Lift slowly.'] }
+      PluginHeaders: [{ name: 'Animaciones', methods: [{ name: 'animacion', rtype: 'promise' }] }],
+      nativePromise: async (_: string, __: string, o: { codigo: string }) => {
         w.pedidas.push(o.codigo)
         if (quedan-- > 0) throw Object.assign(new Error('Sin red'), { code: 'SIN_CONEXION' })
         return { archivo: gif }
@@ -52,19 +51,19 @@ test('la ficha muestra la animación, se puede pausar y cita la fuente', async (
   await page.getByLabel('Buscar ejercicio').fill('press arnold con mancuernas')
   await page.getByRole('listitem').getByRole('button').click()
   await expect(page.getByRole('img', { name: 'Animación de Press Arnold con mancuernas' })).toBeVisible()
-  await expect(page.getByText('Lift slowly.')).toBeVisible()
-  await expect(page.getByText('En inglés')).toBeVisible()
+  await expect(page.getByText('Sube mientras giras las manos')).toBeVisible()
   await expect(page.getByRole('link', { name: /ExerciseDB, de AscendAPI/ })).toHaveAttribute('href', 'https://ascendapi.com')
   await page.getByRole('button', { name: 'Pausar animación' }).click()
   await expect(page.getByRole('img', { name: /^Animación/ })).toHaveCount(0)
   await page.getByRole('button', { name: 'Reproducir animación' }).click()
   await expect(page.getByRole('img', { name: /^Animación/ })).toBeVisible()
 
+  await expect(page.getByRole('link', { name: 'Ver videos en YouTube' })).toHaveAttribute('href', /^https:\/\/www\.youtube\.com\/results\?search_query=c%C3%B3mo%20hacer%20press%20arnold/)
+
   // Los básicos conservan sus instrucciones en español
   await page.goto('/ejercicios/plancha')
   await expect(page.getByText('Muestra una variante parecida')).toBeVisible()
   await expect(page.getByText('Apoya los antebrazos con los codos bajo los hombros.')).toBeVisible()
-  await expect(page.getByText('En inglés')).toHaveCount(0)
 })
 
 test('las posturas se alternan sin mezclarse y dice cuál se ve', async ({ page }) => {

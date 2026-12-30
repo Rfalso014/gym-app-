@@ -29,15 +29,6 @@ public class AnimacionesPlugin extends Plugin {
         hacer(call, () -> new JSObject().put("archivo", Uri.fromFile(exerciseDb.animacion(call.getString("codigo"))).toString()));
     }
 
-    @PluginMethod
-    public void pasos(PluginCall call) {
-        hacer(call, () -> {
-            JSObject respuesta = new JSObject();
-            respuesta.put("pasos", exerciseDb.pasos(call.getString("codigo")));
-            return respuesta;
-        });
-    }
-
     private interface Tarea { JSObject hacer() throws Exception; }
 
     private void hacer(PluginCall call, Tarea tarea) {

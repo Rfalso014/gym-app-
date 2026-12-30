@@ -5,7 +5,6 @@ import { enAndroid } from './telefono'
 /** El otro lado está en Java: AnimacionesPlugin.java. Descarga una vez y después lee del teléfono. */
 const Animaciones = registerPlugin<{
   animacion(o: { codigo: string }): Promise<{ archivo: string }>
-  pasos(o: { codigo: string }): Promise<{ pasos: string[] }>
 }>('Animaciones')
 
 export type Descarga<T> = { dato?: T; fallo?: 'NO_EXISTE' | 'SIN_CONEXION'; reintentar: () => void }
@@ -35,9 +34,6 @@ function useDescarga<T>(clave: string | undefined, pedir: (codigo: string) => Pr
 }
 
 const pedirAnimacion = (codigo: string) => Animaciones.animacion({ codigo }).then((r) => Capacitor.convertFileSrc(r.archivo))
-const pedirPasos = (codigo: string) => Animaciones.pasos({ codigo }).then((r) => r.pasos)
 
 /** Dirección de la animación. Sin código no descarga nada. */
 export const useAnimacion = (codigo: string | undefined) => useDescarga(codigo && `gif ${codigo}`, pedirAnimacion, codigo ?? '')
-/** Instrucciones de ExerciseDB, en inglés. */
-export const usePasosExternos = (codigo: string | undefined) => useDescarga(codigo && `pasos ${codigo}`, pedirPasos, codigo ?? '')

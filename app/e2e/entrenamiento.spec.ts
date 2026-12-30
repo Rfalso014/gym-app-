@@ -198,7 +198,7 @@ test('crear, editar y borrar un ejercicio propio', async ({ page }) => {
   await page.getByLabel('Enlace a un video').fill('https://example.com/v')
   await page.getByRole('button', { name: 'Guardar ejercicio' }).click()
   await expect(h1(page)).toHaveText('Mi remo casero')
-  await expect(page.getByRole('link', { name: 'Ver video' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Ver tu video' })).toBeVisible()
   await page.getByRole('button', { name: 'Editar ejercicio' }).click()
   await page.getByRole('button', { name: 'Borrar ejercicio' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click()

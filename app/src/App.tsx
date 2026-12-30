@@ -24,6 +24,8 @@ import { Ejercicios } from './pantallas/Ejercicios'
 import { Entrenar } from './pantallas/Entrenar'
 import { Fotos } from './pantallas/Fotos'
 import { Inicio } from './pantallas/Inicio'
+import { Maquinas } from './pantallas/Maquinas'
+import { MaquinaVista } from './pantallas/MaquinaVista'
 import { Medidas } from './pantallas/Medidas'
 import { Objetivos } from './pantallas/Objetivos'
 import { Pasos } from './pantallas/Pasos'
@@ -68,6 +70,8 @@ function Contenido() {
         <Route path="/ejercicios/nuevo" element={<EjercicioFormulario />} />
         <Route path="/ejercicios/:id" element={<EjercicioFicha />} />
         <Route path="/ejercicios/:id/editar" element={<EjercicioFormulario />} />
+        <Route path="/maquinas" element={<Maquinas />} />
+        <Route path="/maquinas/:id" element={<MaquinaVista />} />
         <Route path="/progreso" element={<Progreso />} />
         <Route path="/medidas" element={<Medidas />} />
         <Route path="/fotos" element={<Fotos />} />

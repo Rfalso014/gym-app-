@@ -28,6 +28,7 @@
   --monte: var(--acento); /* montañas */
   --nieve: #ffffff;
   --cielo: oklch(0.88 0.06 230); /* el cielo de Inicio: azul de día y de noche, sea cual sea tu color */
+  --hierro: #33415c;      /* la estructura de las máquinas en su dibujo */
   --fuego: #ffd9b0;       /* semanas del calendario con la meta cumplida */
   --peligro: #a5122f;
   --peligro-suave: #fbe7e9;
@@ -51,6 +52,7 @@
   --monte: oklch(0.48 0.08 var(--tono));
   --nieve: #dfe6f5;
   --cielo: oklch(0.26 0.055 268);
+  --hierro: #b9c4d8;
   --fuego: #57301a;
   --peligro: #ffa3ae;
   --peligro-suave: #41202a;
@@ -71,6 +73,7 @@
     --acento: oklch(0.37 0.08 var(--tono));
     --sobre: #ffffff;
     --pista: rgb(255 255 255 / 0.45);
+    --hierro: #33415c;
     --musculo: #b93812;
     --ayuda: #d9774f;
     --cuerpo: rgb(255 255 255 / 0.65);

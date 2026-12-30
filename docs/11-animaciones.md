@@ -32,9 +32,15 @@ El archivo guardado no se modifica. **Se probó** a inventar el movimiento inter
 | `componentes/Posturas.tsx` | Los alterna y dice cuál se ve |
 | `componentes/useVisible.ts` | Avisa cuando algo entra en la pantalla |
 
+## Vídeos de YouTube
+- El botón **Ver videos en YouTube** (`componentes/VerVideos.tsx`) abre YouTube con el nombre del ejercicio ya buscado. Está en la ficha y en «Cómo se hace» al entrenar.
+- La app no elige ni guarda vídeos: solo crea el enlace, con `busquedaDeVideos` en `catalogo.ts`. Por eso no necesita ninguna clave.
+- Necesita internet. YouTube recibe la búsqueda, como si la escribieras tú; la app no le envía nada más.
+- Si en un ejercicio tuyo guardaste un enlace, sale antes: **Ver tu video**.
+
 ## Condiciones de uso
 - Gratis solo para uso personal y citando a AscendAPI. Si algún día vendes la app, necesitas su plan de pago.
-- Sus animaciones y sus textos **no se suben a GitHub**: los descarga cada teléfono.
+- Sus animaciones **no se suben a GitHub**: las descarga cada teléfono. Sus textos ya no se usan: las explicaciones son nuestras (ver el documento 19).
 - No está claro si la versión gratis permite guardarlas sin límite de tiempo. Lo pueden confirmar en support@ascendapi.com.
 
 ## Seguridad y privacidad
@@ -54,7 +60,6 @@ Pruebas automáticas: `e2e/animaciones.spec.ts` y `ExerciseDbTest.java`.
 - **Cambiar un código en `exercisedb.ts`**: las rutinas guardan ese código. Si lo cambias, saldrá «Ejercicio eliminado».
 
 ## Mejoras posibles
-- Traducir las instrucciones de los ejercicios nuevos, que llegan en inglés.
 - Un botón para borrar las animaciones guardadas. Todas juntas ocuparían unos 125 MB.
 
 ## 📚 Glosario de Aprendizaje

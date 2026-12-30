@@ -86,3 +86,7 @@ export function filtrar(lista: Ejercicio[], busqueda: string, grupo: Grupo | nul
     .filter((e) => (!grupo || e.grupo === grupo) && (!equipo || e.equipo === equipo) && palabras.every((p) => normalizar(e.nombre).includes(p)))
     .sort((a, b) => basico(a) - basico(b) || ORDEN.compare(a.nombre, b.nombre))
 }
+
+/** Búsqueda de YouTube para un ejercicio. Lo que va entre paréntesis es una nota nuestra y estorba al buscar. */
+export const busquedaDeVideos = (nombre: string) =>
+  `https://www.youtube.com/results?search_query=${encodeURIComponent(`cómo hacer ${nombre.replace(/\s*\([^)]*\)/g, '').trim().toLowerCase()} técnica gimnasio`)}`
