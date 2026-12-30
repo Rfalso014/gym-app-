@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Dumbbell, Footprints, Play, Plus, ShieldCheck, Weight } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { CalendarDays, ChevronRight, Dumbbell, Footprints, Play, Plus, ShieldCheck, Weight } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { AvisoActualizacion } from '../componentes/Actualizacion'
-import { Figura } from '../componentes/Figura'
+import { FiguraDelDia } from '../componentes/FiguraDelDia'
 import { Avatar } from '../componentes/Avatar'
 import { FilaEnlace } from '../componentes/Enlaces'
 import { Barra } from '../componentes/Grafica'
@@ -15,8 +15,10 @@ import { Boton, Titulo } from '../componentes/ui'
 import { bd, esNuevo } from '../datos/bd'
 import { empezar, leerDatos } from '../datos/entrenar'
 import { useEjercicios } from '../datos/usar'
-import { diasEntrenados, entrenosEnSemana, mejorRacha, minutosAproximados, musculoPrincipal, rachaSemanas, rutinasDelDia } from '../dominio/entrenos'
+import { diasEntrenados, entrenosEnSemana, minutosAproximados, musculosPorSeries, rachaSemanas, rutinasDelDia } from '../dominio/entrenos'
+import { conNivel } from '../dominio/companero'
 import { claveDia, fechaLarga, INICIALES, mismoDia, semanaDe, sumarDias } from '../dominio/fechas'
+import type { Pose } from '../dominio/figura'
 import { avance, describirObjetivo, totalPasos, valorActual } from '../dominio/logros'
 import { num } from '../dominio/numeros'
 import type { Rutina } from '../dominio/tipos'
@@ -33,7 +35,6 @@ export function Inicio() {
   const d = useLiveQuery(leerDatos)
   const rutinas = useLiveQuery(() => bd.rutinas.toArray())
   const objetivos = useLiveQuery(() => bd.objetivos.filter((o) => !o.logrado).toArray()) ?? []
-  const [saludos, setSaludos] = useState(0)
   if (nuevo) return <Navigate to="/bienvenida" replace />
   if (nuevo === undefined || !d || !rutinas) return null
 
@@ -42,7 +43,6 @@ export function Inicio() {
   const hechos = entrenosEnSemana(dias, hoy)
   const meta = d.ajustes.metaSemanal
   const racha = rachaSemanas(dias, meta, hoy)
-  const mejor = mejorRacha(dias, meta)
   const peso = valorActual({ tipo: 'peso' }, d, hoy)
   const metaPeso = objetivos.find((o) => o.tipo === 'peso')?.meta
   const pasos = totalPasos(d.pasos.find((p) => p.dia === claveDia(hoy)))
@@ -55,9 +55,9 @@ export function Inicio() {
     { Icono: Weight, titulo: 'Peso', valor: peso === undefined ? '–' : `${num(peso)} kg`, texto: metaPeso ? `Meta: ${num(metaPeso)} kg` : peso === undefined ? 'Anota el de hoy' : 'Ponte una meta', ruta: peso !== undefined && !metaPeso ? '/objetivos' : '/medidas', color: 'bg-verde' },
   ]
 
-  // Tu compañero enseña el músculo de hoy; los días de descanso, duerme
+  // Tu compañero entrena los músculos de hoy (los tres principales); los días de descanso, duerme
   const deHoy = rutinasDelDia(rutinas, hoy)
-  const pose = deHoy.length ? musculoPrincipal(deHoy.flatMap((r) => r.ejercicios), (id) => ver(id).grupo) : rutinas.some((r) => r.dias.length) ? 'Descanso' : undefined
+  const poses: Pose[] = deHoy.length ? musculosPorSeries(deHoy.flatMap((r) => r.ejercicios), (id) => ver(id).grupo).slice(0, 3) : rutinas.some((r) => r.dias.length) ? ['Descanso'] : []
 
   return (
     <main className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
@@ -67,7 +67,7 @@ export function Inicio() {
           <div className="min-w-0 flex-1"><h1 className="truncate text-[30px] leading-tight font-semibold">{d.ajustes.nombre ? `Hola, ${d.ajustes.nombre}` : 'A entrenar'}</h1><p>{fechaLarga(hoy)}</p></div>
           <Link to="/perfil" aria-label="Tu perfil" className="pulsable"><Avatar className="size-13 bg-verde" /></Link>
         </div>
-        <button type="button" aria-label="Saludar a tu compañero" onClick={() => setSaludos(saludos + 1)} className="absolute right-3 bottom-7 h-38 w-60"><Figura key={saludos} de={d.ajustes.companero} pose={pose} mueve={saludos > 0} className="size-full" /></button>
+        <FiguraDelDia key={poses.join()} de={conNivel(d.ajustes.companero, dias.size)} poses={poses} className="absolute right-3 bottom-7 h-38 w-60" />
       </header>
 
       <div className="entrada relative -mt-7 flex flex-col gap-6 rounded-t-[26px] bg-fondo px-5 pt-5 pb-7">
@@ -81,14 +81,14 @@ export function Inicio() {
               const hecho = dias.has(claveDia(dia))
               const esHoy = mismoDia(dia, hoy)
               return (
-                <li key={i} aria-current={esHoy ? 'date' : undefined} aria-label={`${fechaLarga(dia)}${hecho ? ', entrenado' : ''}`} className="flex flex-col items-center gap-1.5">
+                <li key={i}><Link to={`/calendario?dia=${claveDia(dia)}`} aria-current={esHoy ? 'date' : undefined} aria-label={`${fechaLarga(dia)}${hecho ? ', entrenado' : ''}`} className="pulsable flex flex-col items-center gap-1.5">
                   <span className="text-[13px] text-gris">{INICIALES[i]}</span>
                   <span className={`relative grid h-11 w-10 place-items-center rounded-[14px] font-semibold ${hecho ? 'text-white' : esHoy ? 'ring-2 ring-acento ring-inset' : 'bg-carta'}`}>{hecho && <Llama className="absolute inset-0 mx-auto h-11" />}<span className={hecho ? 'relative mt-3 text-[15px] leading-none' : ''}>{dia.getDate()}</span></span>
-                </li>
+                </Link></li>
               )
             })}
           </ol>
-          <Link to="/calendario" className="pulsable flex min-h-12 items-center gap-2.5 rounded-[18px] bg-carta px-3.5 text-[15px]"><Llama apagada={!racha} className="h-7" /><span className="flex-1 font-semibold">{racha ? `${semanasTexto(racha)} de racha` : 'Enciende tu racha'}</span><span className="text-gris">{mejor > racha ? `La mejor: ${mejor}` : 'Calendario'}</span><ChevronRight size={20} className="text-gris" aria-hidden /></Link>
+          <Link to="/calendario" className="pulsable flex min-h-12 items-center gap-2.5 rounded-[18px] bg-carta px-3.5 text-[15px]"><Llama apagada={!racha} className="h-7" /><span className="flex-1 font-semibold">{racha ? `${semanasTexto(racha)} de racha` : 'Enciende tu racha'}</span><span className="flex items-center gap-1.5 font-semibold text-acento"><CalendarDays size={20} aria-hidden />Calendario</span><ChevronRight size={20} className="text-gris" aria-hidden /></Link>
         </section>
 
         {ultimo.length > 0 && (

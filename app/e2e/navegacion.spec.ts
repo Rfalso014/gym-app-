@@ -4,9 +4,9 @@ import { sinBienvenida } from './ayuda'
 test('la barra inferior abre cada sección', async ({ page }) => {
   await sinBienvenida(page)
   const barra = page.getByRole('navigation', { name: 'Principal' })
-  for (const [enlace, titulo] of [['Rutinas', 'Rutinas'], ['Progreso', 'Tu progreso'], ['Metas', 'Metas'], ['Perfil', 'Perfil'], ['Inicio', 'A entrenar']] as const) {
+  for (const [enlace, titulo] of [['Rutinas', 'Rutinas'], ['Calendario', new Date().toLocaleDateString('es', { month: 'long' })], ['Progreso', 'Tu progreso'], ['Perfil', 'Perfil'], ['Inicio', 'A entrenar']] as const) {
     await barra.getByRole('link', { name: enlace }).click()
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo, { ignoreCase: true })
     await expect(barra.getByRole('link', { name: enlace })).toHaveAttribute('aria-current', 'page')
   }
 })
@@ -34,6 +34,12 @@ test('el calendario cambia de mes y deja elegir un día', async ({ page }) => {
   await expect(page.getByText('2027, 0 días entrenados')).toBeVisible()
   await page.getByRole('button', { name: /^Viernes 1 de enero/ }).click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('Viernes 1 de enero')
+  await page.getByRole('button', { name: 'Hoy', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Miércoles 23 de diciembre')
+  // Desde Inicio se abre en el día que tocas
+  await sinBienvenida(page)
+  await page.getByRole('link', { name: /^Martes 22 de diciembre/ }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Martes 22 de diciembre')
 })
 
 test('ninguna tarjeta corta su contenido en pantallas bajas', async ({ page }) => {

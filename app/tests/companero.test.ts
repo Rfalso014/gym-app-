@@ -1,20 +1,20 @@
 import sharp from 'sharp'
 import { expect, it } from 'vitest'
-import { alAzar, claveDe, conModelo, MODELOS } from '../src/dominio/companero'
+import { alAzar, type Aspecto, claveDe, conModelo, conNivel, MODELOS, nivelDe, NIVELES, textoNivel } from '../src/dominio/companero'
 import { escena, figuraCara, figuraEntera, type Pose } from '../src/dominio/figura'
-import { AJUSTES_INICIALES, BARBAS, BOCAS, CABEZAS, CARAS, CEJAS, COMPANERO_INICIAL, type Companero, CUELLOS, CUERPOS, DIBUJOS, esquemaAjustes, esquemaCompanero, FIGURAS, GESTOS, GRUPOS, MARCAS, NARICES, OJOS, PEINADOS, ROPA_ABAJO, ROPA_ARRIBA } from '../src/dominio/tipos'
+import { AJUSTES_INICIALES, BARBAS, BOCAS, CABEZAS, CARAS, CEJAS, COMPANERO_INICIAL, type Companero, CUELLOS, DIBUJOS, esquemaAjustes, esquemaCompanero, FIGURAS, GESTOS, GRUPOS, MARCAS, NARICES, OJOS, PEINADOS, ROPA_ABAJO, ROPA_ARRIBA } from '../src/dominio/tipos'
 import { animarWebp } from '../src/dominio/webp'
 
 const POSES: Pose[] = [...GRUPOS, 'Normal', 'Descanso']
 
 it('cualquier combinación se dibuja entera, sin huecos ni etiquetas a medias', () => {
-  const variantes: Partial<Companero>[] = [
-    ...MODELOS, ...CUERPOS.map((cuerpo) => ({ cuerpo })), ...PEINADOS.flatMap((peinado) => CABEZAS.map((cabeza) => ({ peinado, cabeza }))), ...BARBAS.map((barba) => ({ barba })), ...GESTOS.map((gesto) => ({ gesto })),
+  const variantes: Partial<Aspecto>[] = [
+    ...MODELOS, ...NIVELES.map((_, nivel) => ({ nivel })), ...PEINADOS.flatMap((peinado) => CABEZAS.map((cabeza) => ({ peinado, cabeza }))), ...BARBAS.map((barba) => ({ barba })), ...GESTOS.map((gesto) => ({ gesto })),
     ...OJOS.map((ojos) => ({ ojos, pestanas: true })), ...BOCAS.map((boca) => ({ boca })), ...CEJAS.map((cejas) => ({ cejas })), ...NARICES.map((nariz) => ({ nariz })), ...MARCAS.map((marca) => ({ marca })), ...DIBUJOS.map((dibujo) => ({ dibujo })),
     ...CARAS.map((cara) => ({ cara })), ...CUELLOS.map((cuello) => ({ cuello })), ...ROPA_ARRIBA.flatMap((arriba) => ROPA_ABAJO.map((abajo) => ({ arriba, abajo }))), { munequeras: false, guantes: true, cinturon: true, capa: true },
   ]
   for (const figura of FIGURAS) for (const v of variantes) {
-    const quien = { ...COMPANERO_INICIAL, ...v, figura }
+    const quien = { ...COMPANERO_INICIAL, nivel: 4, ...v, figura }
     for (const dibujo of [figuraCara(quien), escena(quien, 'Pecho'), ...POSES.map((p) => figuraEntera(quien, p))]) {
       expect(dibujo).not.toMatch(/undefined|NaN|\[object/)
       const abiertas: string[] = []
@@ -28,10 +28,19 @@ it('cualquier combinación se dibuja entera, sin huecos ni etiquetas a medias', 
 })
 
 it('la clave de las imágenes cambia con el aspecto, pero no con el nombre', () => {
-  const de = (c: Partial<Companero>) => claveDe({ ...COMPANERO_INICIAL, ...c })
+  const de = (c: Partial<Aspecto>) => claveDe({ ...COMPANERO_INICIAL, nivel: 0, ...c })
   expect(de({})).toMatch(/^[0-9a-f]{8}$/)
   expect(de({ nombre: 'Rocky' })).toBe(de({}))
-  expect(new Set([de({}), de({ pelo: 'Azul' }), de({ colorArriba: 'Verde' }), de({ colorExtras: 'Azul' }), de({ figura: 'Mujer' })]).size).toBe(5)
+  expect(new Set([de({}), de({ pelo: 'Azul' }), de({ colorArriba: 'Verde' }), de({ colorExtras: 'Azul' }), de({ figura: 'Mujer' }), de({ nivel: 1 })]).size).toBe(6)
+})
+
+it('empieza delgado y crece con los días entrenados', () => {
+  expect([0, 2, 3, 7, 8, 119, 120, 500].map(nivelDe)).toEqual([0, 0, 1, 1, 2, 6, 7, 7])
+  expect(textoNivel(0)).toBe('Te faltan 3 días de entreno para el nivel 2')
+  expect(textoNivel(7)).toBe('Te falta 1 día de entreno para el nivel 3')
+  expect(textoNivel(120)).toBe('¡Nivel máximo!')
+  // Lo que guardó la 1.10 (un cuerpo elegido a mano) ya no cuenta
+  expect(claveDe(conNivel({ ...COMPANERO_INICIAL, cuerpo: 'Enorme' } as Companero, 3))).toBe(claveDe(conNivel(COMPANERO_INICIAL, 3)))
 })
 
 it('«Sorpréndeme» y las personas preparadas dan un aspecto válido y conservan el nombre', () => {

@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Dices } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { Evolucion, Nivel } from '../componentes/Evolucion'
 import { ElegirModelo } from '../componentes/ElegirModelo'
 import { Cara, Figura } from '../componentes/Figura'
 import { avisarError } from '../componentes/Mensajes'
@@ -8,25 +9,28 @@ import { Montes } from '../componentes/Montes'
 import { Grupo, Muestras } from '../componentes/Muestras'
 import { Pantalla } from '../componentes/Pantalla'
 import { Boton, BotonIcono, Campo, Fichas, Interruptor, Pestanas } from '../componentes/ui'
-import { guardarAjustes, leerAjustes } from '../datos/bd'
+import { guardarAjustes } from '../datos/bd'
+import { leerCompanero } from '../datos/companero'
 import type { Pose } from '../dominio/figura'
 import { alAzar, COLOR_PELO, COLOR_PIEL, COLOR_TINTE } from '../dominio/companero'
-import { BARBAS, BOCAS, CABEZAS, CARAS, CEJAS, type Companero, CUELLOS, CUERPOS, DIBUJOS, FIGURAS, GESTOS, MARCAS, NARICES, OJOS, PEINADOS, PELOS, PIELES, ROPA_ABAJO, ROPA_ARRIBA, TINTES } from '../dominio/tipos'
+import { BARBAS, BOCAS, CABEZAS, CARAS, CEJAS, type Companero, CUELLOS, DIBUJOS, FIGURAS, GESTOS, GRUPOS, MARCAS, NARICES, OJOS, PEINADOS, PELOS, PIELES, ROPA_ABAJO, ROPA_ARRIBA, TINTES } from '../dominio/tipos'
 
 const PARTES = ['Persona', 'Pelo', 'Cara', 'Ropa', 'Extras'] as const
-const POSES: readonly { valor: Pose; texto: string }[] = [{ valor: 'Bíceps', texto: 'De frente' }, { valor: 'Espalda', texto: 'De espaldas' }, { valor: 'Piernas', texto: 'Con barra' }, { valor: 'Descanso', texto: 'Dormido' }]
+const POSES: readonly { valor: Pose; texto: string }[] = [...GRUPOS.map((g) => ({ valor: g, texto: g })), { valor: 'Descanso', texto: 'Dormido' }]
 
 type PropsParte = { yo: Companero; cambiar: (c: Partial<Companero>) => void }
 
 /** Aquí se cambia a tu compañero. Todo se guarda al tocarlo; la vista previa no se mueve de arriba. */
 export function CompaneroVista() {
-  const yo = useLiveQuery(async () => (await leerAjustes()).companero)
+  const datos = useLiveQuery(leerCompanero)
   const [parte, setParte] = useState<(typeof PARTES)[number]>('Persona')
   const [pose, setPose] = useState<Pose>('Bíceps')
   // El aspecto de antes de «Sorpréndeme» o de elegir otra persona, por si el nuevo no gusta
   const [anterior, setAnterior] = useState<Companero>()
   const vista = useRef<HTMLDivElement>(null)
-  if (!yo) return null
+  if (!datos) return null
+  const { yo: aspecto, dias } = datos
+  const { nivel: _, ...yo } = aspecto // el nivel no se guarda: sale de tus entrenamientos
   const guardar = (companero: Companero) => void guardarAjustes({ companero }).catch(avisarError)
   const cambiar = (c: Partial<Companero>) => guardar({ ...yo, ...c })
   // Cada pestaña empieza por arriba, no donde dejaste la anterior
@@ -39,17 +43,18 @@ export function CompaneroVista() {
       <div ref={vista} className="sticky -top-1 z-10 -mx-5 -mt-1 flex flex-col gap-3 bg-fondo px-5 pt-1 pb-2">
         <div className="relative grid h-56 place-items-center overflow-hidden rounded-[22px] bg-verde">
           <Montes cielo="verde" className="absolute inset-0 size-full" />
-          <Figura key={pose} de={yo} pose={pose} mueve className="relative h-52 max-w-full" />
+          <Figura key={pose} de={aspecto} pose={pose} mueve className="relative h-52 max-w-full" />
         </div>
         <Pestanas opciones={PARTES} elegida={parte} alElegir={abrir} />
       </div>
 
       {parte === 'Persona' && (
         <>
+          <section className="rounded-[22px] bg-melocoton p-4"><Nivel de={aspecto} dias={dias} /></section>
           <Grupo titulo="Empieza por una"><ElegirModelo de={yo} alElegir={reemplazar} /></Grupo>
           <Opciones titulo="Figura" lista={FIGURAS} elegida={yo.figura} alElegir={(figura) => cambiar({ figura })} />
           <Muestras titulo="Color de la piel" opciones={PIELES} elegida={yo.piel} color={(o) => COLOR_PIEL[o]} alElegir={(piel) => cambiar({ piel })} />
-          <Opciones titulo="Cuerpo" lista={CUERPOS} elegida={yo.cuerpo} alElegir={(cuerpo) => cambiar({ cuerpo })} />
+          <Grupo titulo="Así se pone fuerte"><Evolucion de={aspecto} /></Grupo>
           <Campo etiqueta="Nombre" placeholder="El que quieras" maxLength={20} defaultValue={yo.nombre} onChange={(e) => cambiar({ nombre: e.target.value.trim() })} />
         </>
       )}
@@ -58,7 +63,7 @@ export function CompaneroVista() {
       {parte === 'Ropa' && <ParteRopa yo={yo} cambiar={cambiar} />}
       {parte === 'Extras' && <ParteExtras yo={yo} cambiar={cambiar} />}
 
-      <Grupo titulo="Míralo en otra postura"><Fichas etiqueta="Postura" opciones={POSES} elegidas={[pose]} alElegir={setPose} /></Grupo>
+      <Grupo titulo="Míralo entrenar"><Fichas enLinea etiqueta="Músculo" opciones={POSES} elegidas={[pose]} alElegir={setPose} /></Grupo>
       {anterior && <Boton estilo="suave" onClick={() => { guardar(anterior); setAnterior(undefined) }}>Volver al de antes</Boton>}
       <p className="text-sm text-gris">También cambia en los recordatorios y los widgets. Tardan unos segundos en actualizarse, con la app abierta.</p>
     </Pantalla>

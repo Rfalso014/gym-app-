@@ -6,6 +6,7 @@ import { EnCurso } from './componentes/EnCurso'
 import { Mensajes } from './componentes/Mensajes'
 import { seguirPasos } from './datos/pasos'
 import { leerAjustes } from './datos/bd'
+import { leerCompanero } from './datos/companero'
 import { claveDe } from './dominio/companero'
 import { ponerTema } from './estado/tema'
 import { useBuscarVersion } from './nativo/actualizaciones'
@@ -44,7 +45,7 @@ function Contenido() {
   useBotonAtras()
   useEffect(seguirPasos, [])
   // Al abrir, por si la app se actualizó, y al cambiar a tu compañero, que sale en el recordatorio
-  const clave = useLiveQuery(async () => claveDe((await leerAjustes()).companero))
+  const clave = useLiveQuery(async () => claveDe((await leerCompanero()).yo))
   useEffect(() => { if (clave) void actualizarRecordatorios().catch(console.warn) }, [clave])
   useWidgets()
   useRetratos()

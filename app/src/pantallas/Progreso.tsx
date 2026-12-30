@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarDays, Camera, Footprints, Ruler } from 'lucide-react'
+import { Camera, Footprints, Ruler, Target } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { FilaEnlace } from '../componentes/Enlaces'
 import { Pantalla } from '../componentes/Pantalla'
-import { BotonIcono, Pestanas } from '../componentes/ui'
+import { Boton, Pestanas } from '../componentes/ui'
 import { leerDatos } from '../datos/entrenar'
 import { claveDia } from '../dominio/fechas'
 import { type Datos, totalPasos, valorActual } from '../dominio/logros'
@@ -23,7 +23,7 @@ export function Progreso() {
   const parte = pedida in PARTES ? pedida : 'resumen'
   if (!d) return null
   return (
-    <Pantalla titulo="Tu progreso" acciones={<BotonIcono etiqueta="Calendario" className="bg-carta" onClick={() => void navegar('/calendario')}><CalendarDays size={23} aria-hidden /></BotonIcono>}>
+    <Pantalla titulo="Tu progreso" acciones={<Boton estilo="suave" className="min-h-12 rounded-full" onClick={() => void navegar('/objetivos')}><Target size={20} aria-hidden />Metas</Boton>}>
       <Pestanas opciones={Object.values(PARTES)} elegida={PARTES[parte]} alElegir={(v) => setParametros({ ver: (Object.keys(PARTES) as Parte[]).find((k) => PARTES[k] === v)! }, { replace: true })} />
       {parte === 'resumen' ? <ProgresoResumen d={d} /> : parte === 'records' ? <ProgresoRecords d={d} /> : <Cuerpo d={d} />}
     </Pantalla>

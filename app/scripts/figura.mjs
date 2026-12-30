@@ -19,11 +19,12 @@ async function foto(svg) {
   return sharp(await pagina.locator('svg').screenshot({ omitBackground: true }))
 }
 
+const DE_FABRICA = { ...COMPANERO_INICIAL, nivel: 0 }
 fs.rmSync(SALIDA, { recursive: true, force: true })
 fs.mkdirSync(SALIDA, { recursive: true })
 await guardar('cara', (await foto(`<svg class="figura cara" width="192" height="192" viewBox="${VISTA_CARA}">${figuraCara(COMPANERO_INICIAL)}</svg>`)).flatten({ background: '#bfe3cd' }).webp({ quality: 90 }))
 for (const pose of [...GRUPOS, 'Normal', 'Descanso']) {
-  const quieta = await foto(`<svg class="figura quieto" width="520" viewBox="${vistaDe(pose)}">${figuraEntera(COMPANERO_INICIAL, pose)}</svg>`)
+  const quieta = await foto(`<svg class="figura quieto" width="520" viewBox="${vistaDe(pose)}">${figuraEntera(DE_FABRICA, pose)}</svg>`)
   await guardar(`figura_${archivo(pose)}`, quieta.trim().webp({ quality: 88 }))
 }
 await navegador.close()

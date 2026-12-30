@@ -1,6 +1,6 @@
 import paquete from '../../package.json'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Bell, CalendarDays, Camera, Dumbbell, Info, LayoutGrid, type LucideIcon, Palette, PersonStanding, RefreshCw, ShieldCheck, Smartphone, UserRound } from 'lucide-react'
+import { Bell, CalendarDays, Camera, Dumbbell, Info, LayoutGrid, type LucideIcon, Palette, PersonStanding, RefreshCw, ShieldCheck, Smartphone, Target, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Figura } from '../componentes/Figura'
@@ -12,6 +12,7 @@ import { avisarError } from '../componentes/Mensajes'
 import { Pantalla } from '../componentes/Pantalla'
 import { Boton, Campo, Titulo } from '../componentes/ui'
 import { guardarAjustes, leerAjustes } from '../datos/bd'
+import { leerCompanero } from '../datos/companero'
 import { claveDia, cuando, edad } from '../dominio/fechas'
 import { num } from '../dominio/numeros'
 import type { Ajustes } from '../dominio/tipos'
@@ -28,7 +29,8 @@ export function Perfil() {
   const a = useLiveQuery(leerAjustes)
   const [hoja, setHoja] = useState<'datos'>()
   const foto = useFotoPerfil()
-  if (!a) return null
+  const mio = useLiveQuery(leerCompanero)
+  if (!a || !mio) return null
   const anios = edad(a.nacimiento)
   // Cada fila dice cómo está puesto: muchas veces no hace falta ni entrar
   const ajustes: [ParteAjustes, LucideIcon, string][] = [
@@ -44,7 +46,7 @@ export function Perfil() {
   return (
     <Pantalla titulo="Perfil">
       <section className="relative overflow-hidden rounded-[22px] bg-verde p-4.5">
-        <Figura de={a.companero} className="absolute right-2.5 bottom-2 w-34" />
+        <Figura de={mio.yo} className="absolute right-2.5 bottom-2 w-34" />
         <div className="relative flex items-center gap-3.5">
           <Avatar className="size-21 bg-fondo" />
           <div className="max-w-28 min-w-0">
@@ -60,7 +62,9 @@ export function Perfil() {
         <Titulo>Tú</Titulo>
         <div className={TARJETA}>
           <FilaEnlace Icono={UserRound} titulo="Tus datos" texto="Nombre, nacimiento y propósito" alPulsar={() => setHoja('datos')} />
-          <FilaEnlace Icono={PersonStanding} titulo="Tu compañero" texto={a.companero.nombre || 'Cámbialo a tu gusto'} ruta="/companero" />
+          <FilaEnlace Icono={PersonStanding} titulo="Tu compañero" texto={`Nivel ${mio.yo.nivel + 1} de 8. Cámbialo a tu gusto`} ruta="/companero" />
+          <FilaEnlace Icono={Target} titulo="Tus metas" texto="Metas, retos e insignias" ruta="/objetivos" />
+          <FilaEnlace Icono={Camera} titulo="Tus fotos" texto="Compara antes y después" ruta="/fotos" />
         </div>
       </section>
       <section className="flex flex-col gap-3">

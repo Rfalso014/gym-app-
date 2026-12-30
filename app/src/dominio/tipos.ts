@@ -121,7 +121,6 @@ export type Objetivo = z.infer<typeof esquemaObjetivo>
 
 // Lo que se puede cambiar de tu compañero. El color de cada nombre está en dominio/companero.ts.
 export const FIGURAS = ['Hombre', 'Mujer'] as const
-export const CUERPOS = ['Ágil', 'Fuerte', 'Enorme'] as const
 export const PIELES = ['Muy clara', 'Clara', 'Trigueña', 'Morena', 'Oscura', 'Muy oscura'] as const
 export const PEINADOS = ['Corto', 'Puntas', 'Tupé', 'Rizado', 'Afro', 'Cresta', 'Rapado', 'Calvo', 'Melena', 'Media melena', 'Coleta', 'Dos coletas', 'Moños'] as const
 export const PELOS = ['Negro', 'Castaño', 'Rubio', 'Pelirrojo', 'Blanco', 'Azul', 'Morado', 'Rosa', 'Turquesa'] as const
@@ -143,7 +142,6 @@ export const TINTES = ['Verde', 'Turquesa', 'Azul', 'Morado', 'Rosa', 'Rojo', 'N
 export const esquemaCompanero = z.object({
   nombre: z.string().max(20).default(''),
   figura: z.enum(FIGURAS).default('Hombre'),
-  cuerpo: z.enum(CUERPOS).default('Fuerte'),
   piel: z.enum(PIELES).default('Clara'),
   peinado: z.enum(PEINADOS).default('Puntas'),
   pelo: z.enum(PELOS).default('Castaño'),
@@ -226,4 +224,6 @@ export const AJUSTES_INICIALES: Ajustes = {
 }
 
 /** Imagen guardada: «progreso», «perfil» o la foto que pones a un ejercicio. */
-export type Foto = { id: string; tipo: 'progreso' | 'perfil' | 'ejercicio'; fecha: number; ejercicioId?: string; nota?: string; imagen: Blob }
+export type Foto = { id: string; tipo: 'progreso' | 'perfil' | 'ejercicio'; fecha: number; ejercicioId?: string; nota?: string; /** Desde dónde está hecha una de progreso */ angulo?: Angulo; imagen: Blob }
+export const ANGULOS = ['Frente', 'Lado', 'Espalda'] as const
+export type Angulo = (typeof ANGULOS)[number]

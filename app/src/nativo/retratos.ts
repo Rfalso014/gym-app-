@@ -5,10 +5,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { bd, leerAjustes } from '../datos/bd'
 import { useEjercicios } from '../datos/usar'
-import { claveDe } from '../dominio/companero'
+import { leerCompanero } from '../datos/companero'
+import { type Aspecto, claveDe } from '../dominio/companero'
 import { musculoPrincipal } from '../dominio/entrenos'
 import { escena, figuraCara, figuraEntera, type Pose, VISTA_CARA, vistaDe } from '../dominio/figura'
-import type { Companero } from '../dominio/tipos'
 import { animarWebp } from '../dominio/webp'
 import css from '../tema/figura.css?raw'
 import { enAndroid } from './telefono'
@@ -57,7 +57,7 @@ function recortar(lienzo: OffscreenCanvasRenderingContext2D): OffscreenCanvasRen
   return corto
 }
 
-async function hacer(quien: Companero, tipo: Tipo, pose: Pose, seguir: () => boolean): Promise<Uint8Array | undefined> {
+async function hacer(quien: Aspecto, tipo: Tipo, pose: Pose, seguir: () => boolean): Promise<Uint8Array | undefined> {
   if (tipo === 'aviso') {
     const lienzo = lienzoDe(VIDEO.ancho, VIDEO.alto, false), dibujo = escena(quien, pose)
     const imagenes: Uint8Array[] = []
@@ -81,7 +81,7 @@ async function hacer(quien: Companero, tipo: Tipo, pose: Pose, seguir: () => boo
 
 type Tipo = 'cara' | 'figura' | 'aviso'
 const sinTildes = (t: string) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
-const nombreDe = (quien: Companero, tipo: Tipo, pose: Pose) => `${claveDe(quien)}_${tipo}_${sinTildes(pose)}`
+const nombreDe = (quien: Aspecto, tipo: Tipo, pose: Pose) => `${claveDe(quien)}_${tipo}_${sinTildes(pose)}`
 
 function aBase64(datos: Uint8Array): string {
   let texto = ''
@@ -90,7 +90,7 @@ function aBase64(datos: Uint8Array): string {
 }
 
 /** Crea las que falten, una detrás de otra. `seguir` dice si aún hacen falta. */
-async function crear(quien: Companero, pedidos: [Tipo, Pose][], seguir: () => boolean): Promise<void> {
+async function crear(quien: Aspecto, pedidos: [Tipo, Pose][], seguir: () => boolean): Promise<void> {
   const hechas = new Set((await Retratos.lista()).nombres)
   for (const [tipo, pose] of pedidos) {
     const nombre = nombreDe(quien, tipo, pose)
@@ -104,29 +104,29 @@ async function crear(quien: Companero, pedidos: [Tipo, Pose][], seguir: () => bo
 }
 
 /** Para «Probar este aviso»: espera a tener las suyas. Si algo falla, el aviso sale con la imagen de fábrica. */
-export const prepararAviso = (quien: Companero, musculo: Pose) => crear(quien, [['cara', 'Normal'], ['aviso', musculo]], () => true).catch(console.warn)
+export const prepararAviso = (quien: Aspecto, musculo: Pose) => crear(quien, [['cara', 'Normal'], ['aviso', musculo]], () => true).catch(console.warn)
 
 const ESPERA = 1500 // ms sin cambios: mientras eliges, no se hacen imágenes para nada
 
 /** Tiene al día las imágenes de tu aspecto y de los músculos de tus rutinas. */
 export function useRetratos() {
   const { ver, cargado } = useEjercicios()
-  const datos = useLiveQuery(async () => (enAndroid ? { a: await leerAjustes(), rutinas: await bd.rutinas.toArray() } : undefined))
+  const datos = useLiveQuery(async () => (enAndroid ? { a: await leerAjustes(), quien: (await leerCompanero()).yo, rutinas: await bd.rutinas.toArray() } : undefined))
   let pedido: string | undefined
   if (datos && cargado) {
-    const { a, rutinas } = datos
+    const { a, quien, rutinas } = datos
     const musculos = new Set<Pose>()
     for (let dia = 0; dia < 7; dia++) {
       const suyas = rutinas.filter((r) => r.dias.includes(dia))
       if (suyas.length) musculos.add(musculoPrincipal(suyas.flatMap((r) => r.ejercicios), (id) => ver(id).grupo) ?? 'Bíceps')
     }
-    pedido = JSON.stringify({ quien: a.companero, quietas: [...new Set<Pose>(['Normal', 'Descanso', ...musculos])], videos: a.recordatorios ? [...musculos] : [] })
+    pedido = JSON.stringify({ quien, quietas: [...new Set<Pose>(['Normal', 'Descanso', ...musculos])], videos: a.recordatorios ? [...musculos] : [] })
   }
   useEffect(() => {
     if (!pedido) return
     let vigente = true
     const seguir = () => vigente
-    const { quien, quietas, videos } = JSON.parse(pedido) as { quien: Companero; quietas: Pose[]; videos: Pose[] }
+    const { quien, quietas, videos } = JSON.parse(pedido) as { quien: Aspecto; quietas: Pose[]; videos: Pose[] }
     const espera = setTimeout(() => void (async () => {
       await crear(quien, [['cara', 'Normal'], ...quietas.map((p): [Tipo, Pose] => ['figura', p])], seguir)
       if (vigente) await Retratos.pintar()

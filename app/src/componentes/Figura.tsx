@@ -1,8 +1,9 @@
+import type { Aspecto } from '../dominio/companero'
 import { figuraCara, figuraEntera, type Pose, VISTA_CARA, vistaDe } from '../dominio/figura'
 import type { Companero } from '../dominio/tipos'
 
 type Props = {
-  de: Companero
+  de: Aspecto
   /** Qué músculo enseña. Sin nada, solo posa. */
   pose?: Pose
   mueve?: boolean

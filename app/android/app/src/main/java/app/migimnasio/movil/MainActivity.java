@@ -4,8 +4,10 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Environment;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
+import java.io.File;
 
 public class MainActivity extends BridgeActivity {
 
@@ -28,7 +30,17 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // Con estado guardado, Android está rehaciendo la pantalla: esa orden ya se cumplió
-        if (savedInstanceState == null) recibir(getIntent());
+        if (savedInstanceState == null) {
+            recibir(getIntent());
+            borrarFotosDePaso();
+        }
+    }
+
+    /** La cámara deja aquí el original de cada foto. La app ya guardó su copia reducida: no hace falta y es algo privado. */
+    private void borrarFotosDePaso() {
+        File carpeta = getExternalFilesDir(Environment.DIRECTORY_PICTURES);
+        File[] fotos = carpeta == null ? null : carpeta.listFiles();
+        if (fotos != null) for (File f : fotos) f.delete();
     }
 
     @Override

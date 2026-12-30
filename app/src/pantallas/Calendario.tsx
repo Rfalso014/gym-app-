@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { Hoja } from '../componentes/Hoja'
 import { Llama } from '../componentes/Llama'
 import { avisarError } from '../componentes/Mensajes'
@@ -13,14 +13,16 @@ import { bd } from '../datos/bd'
 import { anotarPasado } from '../datos/entrenar'
 import { useAjustes } from '../datos/usar'
 import { diasEntrenados, entrenosEnSemana, rutinasDelDia } from '../dominio/entrenos'
-import { casillasDelMes, claveDia, fechaLarga, INICIALES, mismoDia, nombreDelMes, sumarDias } from '../dominio/fechas'
+import { casillasDelMes, claveDia, deClave, fechaLarga, INICIALES, mismoDia, nombreDelMes, sumarDias } from '../dominio/fechas'
 
 export function Calendario() {
   const hoy = new Date()
   const navegar = useNavigate()
   // El primer día del mes que se está viendo. Al cambiarlo, React vuelve a dibujar el calendario.
-  const [visto, setVisto] = useState(() => new Date(hoy.getFullYear(), hoy.getMonth(), 1))
-  const [elegido, setElegido] = useState(hoy)
+  // Inicio puede pedir un día: /calendario?dia=2026-12-30
+  const [parametros] = useSearchParams()
+  const [elegido, setElegido] = useState(() => { const dia = parametros.get('dia') ?? ''; return /^\d{4}-\d{2}-\d{2}$/.test(dia) ? deClave(dia) : hoy })
+  const [visto, setVisto] = useState(() => new Date(elegido.getFullYear(), elegido.getMonth(), 1))
   const [anotando, setAnotando] = useState(false)
   const anio = visto.getFullYear()
   const mes = visto.getMonth()
@@ -41,8 +43,9 @@ export function Calendario() {
   const previstas = futuro(elegido) ? rutinasDelDia(rutinas, elegido) : []
 
   return (
-    <Pantalla titulo={nombreDelMes(anio, mes)} subtitulo={`${anio}, ${delMes === 1 ? '1 día entrenado' : `${delMes} días entrenados`}`} volver acciones={
-      <div className="-mr-2 flex">
+    <Pantalla titulo={nombreDelMes(anio, mes)} subtitulo={`${anio}, ${delMes === 1 ? '1 día entrenado' : `${delMes} días entrenados`}`} acciones={
+      <div className="-mr-2 flex items-center">
+        {!(mismoDia(elegido, hoy) && mes === hoy.getMonth() && anio === hoy.getFullYear()) && <Boton estilo="suave" className="min-h-11 rounded-full px-4" onClick={() => { setElegido(hoy); setVisto(new Date(hoy.getFullYear(), hoy.getMonth(), 1)) }}>Hoy</Boton>}
         <BotonIcono etiqueta="Mes anterior" onClick={() => mover(-1)}><ChevronLeft size={25} aria-hidden /></BotonIcono>
         <BotonIcono etiqueta="Mes siguiente" onClick={() => mover(1)}><ChevronRight size={25} aria-hidden /></BotonIcono>
       </div>

@@ -91,15 +91,17 @@ export function mejorRacha(dias: Set<string>, meta: number): number {
   return mejor
 }
 
-/** El músculo que más se trabaja: el que suma más series. Si empatan, el primero. Lo enseña tu compañero. */
-export function musculoPrincipal(ejercicios: { ejercicioId: string; series: number }[], grupoDe: (id: string) => Grupo | undefined): Grupo | undefined {
+/** Los músculos que se trabajan, primero el que suma más series. Si empatan, el orden de la rutina. Los enseña tu compañero. */
+export function musculosPorSeries(ejercicios: { ejercicioId: string; series: number }[], grupoDe: (id: string) => Grupo | undefined): Grupo[] {
   const series = new Map<Grupo, number>()
   for (const e of ejercicios) {
     const g = grupoDe(e.ejercicioId)
     if (g) series.set(g, (series.get(g) ?? 0) + e.series)
   }
-  return [...series].sort((a, b) => b[1] - a[1])[0]?.[0]
+  return [...series].sort((a, b) => b[1] - a[1]).map(([g]) => g)
 }
+/** El que más se trabaja */
+export const musculoPrincipal = (...p: Parameters<typeof musculosPorSeries>): Grupo | undefined => musculosPorSeries(...p)[0]
 
 export function rutinasDelDia(rutinas: Rutina[], fecha: Date): Rutina[] {
   const dia = (fecha.getDay() + 6) % 7

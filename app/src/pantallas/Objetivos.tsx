@@ -38,7 +38,7 @@ export function Objetivos() {
   const premios = insignias(d).sort((a, b) => b.tiene / b.hace - a.tiene / a.hace) // primero las conseguidas; después, las que tienes más cerca
 
   return (
-    <Pantalla titulo="Metas" acciones={<BotonIcono etiqueta="Crear meta" className="bg-verde" onClick={() => setCreando(true)}><Plus size={26} aria-hidden /></BotonIcono>}>
+    <Pantalla titulo="Metas" volver acciones={<BotonIcono etiqueta="Crear meta" className="bg-verde" onClick={() => setCreando(true)}><Plus size={26} aria-hidden /></BotonIcono>}>
       <Pestanas opciones={['Metas y retos', 'Insignias'] as const} elegida={parte} alElegir={setParte} />
       {parte === 'Metas y retos' ? <>
       <section className="flex flex-col gap-3">

@@ -1,22 +1,34 @@
 /* Cómo se mueve la persona de dominio/figura.ts. Todo se repite cada 4 segundos: el recordatorio es un vídeo de una vuelta.
-   0–24 % espera · 36 % levanta los brazos · 42–80 % aprieta · 94 % vuelve a empezar */
-.figura [class]{transform-box:fill-box}.figura .g-brazo,.figura .g-ante,.figura .g-todo,.figura .m-frente,.figura .m-atras,.figura .g-arriba,.figura .g-muslo,.figura .g-culete,.figura .g-cabeza{transform-box:view-box}
+   Dos repeticiones por vuelta: esfuerzo en 30–38 % y en 58–76 %. La postura «Normal» solo levanta los brazos y aprieta. */
+/* Un brazo muy largo puede salirse un poco del cuadro */
+.figura{overflow:visible}
+.figura [class]{transform-box:fill-box}.figura .g-brazo,.figura .g-ante,.figura .g-todo,.figura .m-frente,.figura .m-atras,.figura .g-arriba,.figura .g-muslo,.figura .g-mano,.figura .g-barra,.figura .g-cabeza{transform-box:view-box}
 /* El hombro es el punto (0,0) del brazo y el codo, (-50,8). En reposo se encoge un poco: así las manos no tocan el suelo */
 .g-brazo{transform-origin:0 0;animation:brazo 4s infinite cubic-bezier(.35,1.3,.5,1)}@keyframes brazo{0%,24%{transform:rotate(-62deg) scale(.56)}36%,84%{transform:none}94%,100%{transform:rotate(-62deg) scale(.56)}}
 .g-ante{transform-origin:-50px 8px;animation:ante 4s infinite cubic-bezier(.35,1.3,.5,1)}@keyframes ante{0%,26%{transform:rotate(-92deg)}38%{transform:rotate(-8deg)}48%,60%,72%{transform:rotate(9deg)}54%,66%,78%{transform:rotate(-8deg)}95%,100%{transform:rotate(-92deg)}}
 .g-todo{transform-origin:0 0;animation:bota 4s infinite ease-in-out}@keyframes bota{0%,20%,94%,100%{transform:none}25%{transform:scale(1.05,.93)}34%{transform:scale(.97,1.04)}40%,54%,66%,78%{transform:none}48%,60%,72%{transform:scale(1.03,.985)}}
 .g-cabeza{transform-origin:0 -100px;animation:cabeza 4s infinite ease-in-out}@keyframes cabeza{0%,12%{transform:rotate(-5deg)}22%{transform:rotate(5deg)}32%,40%{transform:none}48%,60%,72%{transform:translateY(4px) rotate(-3deg)}54%,66%{transform:rotate(3deg)}84%{transform:none}100%{transform:rotate(-5deg)}}
-.g-normal{animation:ojosN 4s infinite step-end}@keyframes ojosN{0%{opacity:1}42%{opacity:0}80%{opacity:1}}.g-fuerza{opacity:0;animation:ojosF 4s infinite step-end}@keyframes ojosF{0%{opacity:0}42%{opacity:1}80%{opacity:0}}
+.g-normal{animation:ojosN 4s infinite step-end}@keyframes ojosN{0%{opacity:1}26%{opacity:0}42%{opacity:1}54%{opacity:0}80%{opacity:1}}.g-fuerza{opacity:0;animation:ojosF 4s infinite step-end}@keyframes ojosF{0%{opacity:0}26%{opacity:1}42%{opacity:0}54%{opacity:1}80%{opacity:0}}
 .g-ojo{transform-origin:center;animation:parp 4s infinite}@keyframes parp{0%,14%,20%,86%,92%,100%{transform:none}17%,89%{transform:scaleY(.1)}}
 .g-boca{transform-origin:50% 0;animation:boca 4s infinite}@keyframes boca{0%,38%{transform:none}48%,60%,72%{transform:scale(1.2,1.25)}54%,66%,78%{transform:none}100%{transform:none}}
 .g-coleta{transform-origin:0 0;animation:coleta 1s infinite ease-in-out alternate}@keyframes coleta{from{transform:rotate(-5deg)}to{transform:rotate(8deg)}}
-.m-si{transform-origin:center;animation:marca 4s infinite}@keyframes marca{0%,28%{fill:var(--piel);stroke:transparent;transform:none}38%{fill:#ff7440;stroke:#fff3b8;transform:none}48%,60%,72%{fill:#ff4f17;stroke:#fff3b8;transform:scale(1.14)}54%,66%,78%{fill:#ff6a35;stroke:#fff3b8;transform:scale(1.02)}86%{fill:#ff6a35;stroke:#fff3b8;transform:none}96%,100%{fill:var(--piel);stroke:transparent;transform:none}}
+.m-si{transform-origin:center;animation:marca 4s infinite}@keyframes marca{0%,20%{fill:var(--piel);stroke:transparent;transform:none}30%,38%{fill:#ff5a1f;stroke:#fff3b8;transform:scale(1.12)}48%{fill:#ff9a6b;stroke:#fff3b8;transform:none}58%,68%,76%{fill:#ff4f17;stroke:#fff3b8;transform:scale(1.14)}63%,72%{fill:#ff6a35;stroke:#fff3b8;transform:scale(1.04)}92%,100%{fill:var(--piel);stroke:transparent;transform:none}}
 .gira .m-frente{transform-origin:0 0;animation:fr 4s infinite}@keyframes fr{0%,13%{transform:none;visibility:visible;animation-timing-function:ease-in}18%{transform:scaleX(.05);visibility:visible}18.1%,95%{transform:scaleX(.05);visibility:hidden}95.1%{transform:scaleX(.05);visibility:visible;animation-timing-function:ease-out}100%{transform:none;visibility:visible}}
 .gira .m-atras{transform-origin:0 0;animation:at 4s infinite}@keyframes at{0%,18%{transform:scaleX(.05);visibility:hidden}18.1%{transform:scaleX(.05);visibility:visible;animation-timing-function:ease-out}23%,90%{transform:none;visibility:visible;animation-timing-function:ease-in}95%{transform:scaleX(.05);visibility:visible}95.1%,100%{transform:scaleX(.05);visibility:hidden}}
-.g-culete{transform-origin:0 0;animation:culete .5s infinite ease-in-out alternate}@keyframes culete{from{transform:translateX(-5px) rotate(-3deg)}to{transform:translateX(5px) rotate(3deg)}}
+/* Un ejercicio: cada pieza va de su valor de descanso (--b0…) al de esfuerzo (--b1…). Los pone figura.ts */
+.g-rep .g-brazo{animation:rBrazo 4s infinite ease-in-out}@keyframes rBrazo{0%,20%,48%,90%,100%{transform:rotate(var(--b0)) scale(var(--s0))}30%,38%,58%,76%{transform:rotate(var(--b1)) scale(var(--s1))}}
+.g-rep .g-ante{animation:rAnte 4s infinite ease-in-out}@keyframes rAnte{0%,20%,48%,90%,100%{transform:rotate(var(--a0))}30%,38%,58%,76%{transform:rotate(var(--a1))}}
+.g-rep .g-mano{transform-origin:-68px -36px;animation:rMano 4s infinite ease-in-out}@keyframes rMano{0%,20%,48%,90%,100%{transform:rotate(var(--m0))}30%,38%,58%,76%{transform:rotate(var(--m1))}}
+.g-rep .g-barra{animation:rBarra 4s infinite ease-in-out}@keyframes rBarra{0%,20%,48%,90%,100%{transform:translateY(calc(var(--p0) + var(--y0)))}30%,38%,58%,76%{transform:translateY(calc(var(--p1) + var(--y1)))}}
+.g-rep .g-arriba{animation:rArriba 4s infinite ease-in-out}@keyframes rArriba{0%,20%,48%,90%,100%{transform:translateY(var(--y0))}30%,38%,58%,76%{transform:translateY(var(--y1))}}
+.g-encoge .g-arriba{transform-origin:0 -44px;animation:encoge 4s infinite ease-in-out}@keyframes encoge{0%,20%,48%,90%,100%{transform:none}30%,38%{transform:translateY(var(--y1)) rotate(13deg)}58%,76%{transform:translateY(var(--y1)) rotate(-13deg)}}
+.g-rep{animation:none}
 .g-sentadilla .g-arriba{animation:baja 2s infinite ease-in-out}@keyframes baja{0%,12%,88%,100%{transform:none}38%,58%{transform:translateY(14px)}}
 .g-sentadilla .g-muslo{transform-origin:-42px -36px;animation:muslo 2s infinite ease-in-out}@keyframes muslo{0%,12%,88%,100%{transform:none}38%,58%{transform:rotate(31deg)}}
 .g-puntas .g-arriba,.g-puntas .g-muslo{animation:puntas 1s infinite ease-in-out}@keyframes puntas{0%,100%{transform:none}50%{transform:translateY(-9px)}}
+/* Al correr, las piernas y los brazos se alternan */
+.g-corre .g-paso1{animation:paso .5s infinite ease-in-out alternate}.g-corre .g-paso2{animation:paso .5s infinite ease-in-out alternate-reverse}@keyframes paso{from{transform:none}to{transform:translate(-7px,-13px)}}
+.g-corre .g-brazo{animation:zancada .5s infinite ease-in-out alternate}@keyframes zancada{from{transform:rotate(-58deg) scale(.72)}to{transform:rotate(-34deg) scale(.8)}}.g-corre .g-ante{animation:codo .5s infinite ease-in-out alternate}@keyframes codo{from{transform:rotate(-10deg)}to{transform:rotate(16deg)}}
 .g-corre{animation:corre .5s infinite ease-in-out alternate}@keyframes corre{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-9px) rotate(3deg)}}
 .g-corazon{transform-origin:center;animation:late .666667s infinite}@keyframes late{0%,45%,100%{transform:none}18%{transform:scale(1.25)}}
 .g-golpe{transform-origin:center;opacity:0;animation:golpe 4s infinite}@keyframes golpe{0%,42%{opacity:0;transform:scale(.9)}48%,60%,72%{opacity:1;transform:none}54%,66%,80%{opacity:0;transform:scale(1.05)}100%{opacity:0}}

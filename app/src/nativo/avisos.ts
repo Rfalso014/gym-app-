@@ -2,6 +2,7 @@ import { registerPlugin } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { bd, leerAjustes } from '../datos/bd'
 import { CATALOGO } from '../dominio/catalogo'
+import { leerCompanero } from '../datos/companero'
 import { claveDe } from '../dominio/companero'
 import { avisoDe } from '../dominio/recordatorios'
 import { type Grupo, type Rutina } from '../dominio/tipos'
@@ -79,20 +80,20 @@ async function grupos(): Promise<(id: string) => Grupo | undefined> {
 export const actualizarRecordatorios = () => enOrden(async () => {
   if (!enAndroid) return
   await LocalNotifications.cancel({ notifications: ANTIGUOS })
-  const { recordatorios, horaRecordatorio: hora, sonidoRecordatorio, tonoRecordatorio, companero } = await leerAjustes()
+  const { recordatorios, horaRecordatorio: hora, sonidoRecordatorio, tonoRecordatorio } = await leerAjustes()
   if (!recordatorios || !(await permitirAvisos())) return Recordatorios.guardar({ plan: '{}' })
   const rutinas = await bd.rutinas.toArray()
   const grupoDe = await grupos()
   const dias = [0, 1, 2, 3, 4, 5, 6].map((dia) => avisoDe(rutinas.filter((r) => r.dias.includes(dia)), grupoDe) ?? null) // lunes = 0
-  await Recordatorios.guardar({ plan: JSON.stringify({ hora, canal: await canalAvisos(sonidoRecordatorio, tonoRecordatorio), clave: claveDe(companero), dias }) })
+  await Recordatorios.guardar({ plan: JSON.stringify({ hora, canal: await canalAvisos(sonidoRecordatorio, tonoRecordatorio), clave: claveDe((await leerCompanero()).yo), dias }) })
 })
 
 /** Enseña ahora mismo el recordatorio de una rutina, para ver cómo queda y cómo suena. */
 export async function probarRecordatorio(rutina: Rutina): Promise<boolean> {
   const aviso = avisoDe([rutina], await grupos())
   if (!aviso || !(await permitirAvisos())) return false
-  const { sonidoRecordatorio, tonoRecordatorio, companero } = await leerAjustes()
-  await prepararAviso(companero, aviso.musculo)
-  await Recordatorios.probar({ canal: await canalAvisos(sonidoRecordatorio, tonoRecordatorio), clave: claveDe(companero), aviso })
+  const { sonidoRecordatorio, tonoRecordatorio } = await leerAjustes()
+  await prepararAviso((await leerCompanero()).yo, aviso.musculo)
+  await Recordatorios.probar({ canal: await canalAvisos(sonidoRecordatorio, tonoRecordatorio), clave: claveDe((await leerCompanero()).yo), aviso })
   return true
 }

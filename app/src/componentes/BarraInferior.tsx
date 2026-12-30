@@ -1,11 +1,11 @@
-import { ChartNoAxesColumn, Dumbbell, House, Target, UserRound } from 'lucide-react'
+import { CalendarDays, ChartNoAxesColumn, Dumbbell, House, UserRound } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 
 const SECCIONES = [
   { rutas: ['/'], texto: 'Inicio', Icono: House },
   { rutas: ['/rutinas', '/ejercicios'], texto: 'Rutinas', Icono: Dumbbell }, // dos pestañas de la misma sección
+  { rutas: ['/calendario'], texto: 'Calendario', Icono: CalendarDays },
   { rutas: ['/progreso'], texto: 'Progreso', Icono: ChartNoAxesColumn },
-  { rutas: ['/objetivos'], texto: 'Metas', Icono: Target },
   { rutas: ['/perfil'], texto: 'Perfil', Icono: UserRound },
 ]
 export const tieneBarra = (ruta: string) => SECCIONES.some((s) => s.rutas.includes(ruta))

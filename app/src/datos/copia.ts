@@ -1,10 +1,10 @@
 import { z } from 'zod'
-import { esquemaAjustes, esquemaEjercicio, esquemaMaximo, esquemaMedida, esquemaObjetivo, esquemaPasos, esquemaRutina, esquemaSerie, esquemaSesion, type Foto } from '../dominio/tipos'
+import { ANGULOS, esquemaAjustes, esquemaEjercicio, esquemaMaximo, esquemaMedida, esquemaObjetivo, esquemaPasos, esquemaRutina, esquemaSerie, esquemaSesion, type Foto } from '../dominio/tipos'
 import { bd } from './bd'
 
 // Las fotos se guardan como texto (base64) porque un archivo JSON no admite imágenes.
 const esquemaFoto = z.object({
-  id: z.string().min(1), tipo: z.enum(['progreso', 'perfil', 'ejercicio']), fecha: z.number(), ejercicioId: z.string().optional(), nota: z.string().optional(),
+  id: z.string().min(1), tipo: z.enum(['progreso', 'perfil', 'ejercicio']), fecha: z.number(), ejercicioId: z.string().optional(), nota: z.string().optional(), angulo: z.enum(ANGULOS).optional(),
   imagen: z.string().startsWith('data:image/jpeg;base64,'),
 })
 const esquemaCopia = z.object({

@@ -12,7 +12,7 @@ El calendario marca los días entrenados y los previstos. Puedes abrir, corregir
 
 Un círculo lleno es «entrenado»; un borde es «previsto», según los días de tus rutinas. Solo se leen los entrenamientos del mes visible, así seguirá rápido con años de historial.
 
-El calendario se abre desde Inicio (tu racha) o desde Progreso, arriba a la derecha. Los recordatorios se activan en Perfil → Recordatorios. Se vuelven a programar al cambiar una rutina o la hora.
+El calendario tiene su sitio en la barra de abajo. En Inicio, cada día de «Tu semana» lo abre en ese día (`/calendario?dia=2026-12-30`). El botón «Hoy» vuelve a hoy. Los recordatorios se activan en Perfil → Recordatorios. Se vuelven a programar al cambiar una rutina o la hora.
 
 ## Dependencias
 `@capacitor/local-notifications`.

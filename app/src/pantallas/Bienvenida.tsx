@@ -60,7 +60,7 @@ function Pasos({ a, hayRutinas }: { a: Ajustes; hayRutinas: boolean }) {
   const pedir = async (tarea: () => Promise<unknown>) => { setOcupado(true); try { await tarea() } catch (e) { avisarError(e) } finally { setOcupado(false) } }
 
   const PASOS: ReactNode[] = [
-    <><Lamina color="bg-verde"><Montes cielo="verde" className="absolute inset-0 size-full" /><Figura de={a.companero} mueve className="relative w-72 max-w-full" /></Lamina><Lema titulo="Tu entrenamiento, sin complicaciones" texto="Abre la app, mira qué toca hoy y empieza. Tus datos se quedan en tu teléfono." /></>,
+    <><Lamina color="bg-verde"><Montes cielo="verde" className="absolute inset-0 size-full" /><Figura de={{ ...a.companero, nivel: 0 }} mueve className="relative w-72 max-w-full" /></Lamina><Lema titulo="Tu entrenamiento, sin complicaciones" texto="Abre la app, mira qué toca hoy y empieza. Tus datos se quedan en tu teléfono." /></>,
     <><Lamina color="bg-melocoton"><span className="flex h-full gap-6 py-5"><FiguraMuscular principal="Pecho" secundarios={['Hombros', 'Bíceps']} className="h-full" /><FiguraMuscular principal="Espalda" secundarios={['Tríceps', 'Hombros']} className="h-full" /></span></Lamina><Lema titulo="Una serie cada vez" texto="Ves el peso de la última vez, lo ajustas y marcas la serie. El descanso empieza solo y te avisa al terminar." /></>,
     <><Lamina color="bg-azul"><svg viewBox="0 0 300 180" aria-hidden className="w-72 max-w-full"><path d="M12 158L82 122 150 128 220 72 288 26" fill="none" stroke="var(--acento)" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" className="traza" /><circle cx="288" cy="26" r="10" fill="var(--musculo)" /></svg></Lamina><Lema titulo="Mira cómo avanzas" texto="Fuerza, medidas, fotos y metas en un mismo sitio." /></>,
     <>
@@ -83,7 +83,7 @@ function Pasos({ a, hayRutinas }: { a: Ajustes; hayRutinas: boolean }) {
       <h2 className="text-xl font-semibold">¿Cuántos días por semana?</h2>
       <ElegirDias elegido={a.metaSemanal} alElegir={(n) => guardar({ metaSemanal: n })} />
     </>,
-    <><Lema titulo="Elige tu compañero" texto="Te acompaña en Inicio y en los avisos. En Perfil puedes cambiarle el pelo, la cara y la ropa." /><Figura de={a.companero} mueve className="mx-auto h-44 max-w-full" /><ElegirModelo de={a.companero} alElegir={(companero) => guardar({ companero })} /></>,
+    <><Lema titulo="Elige tu compañero" texto="Empieza delgado y se pone fuerte contigo. En Perfil puedes cambiarle el pelo, la cara y la ropa." /><Figura de={{ ...a.companero, nivel: 0 }} mueve className="mx-auto h-44 max-w-full" /><ElegirModelo de={a.companero} alElegir={(companero) => guardar({ companero })} /></>,
     <>
       <Lema titulo="Todo listo" texto="Dos permisos ayudan a que funcione mejor. Puedes dejarlos para luego." />
       <Permiso Icono={Footprints} titulo="Contar tus pasos" texto="Usa el sensor del teléfono" hecho={a.sensorPasos} ocupado={ocupado} alActivar={() => pedir(activarSensor)} />

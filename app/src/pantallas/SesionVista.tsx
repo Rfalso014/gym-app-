@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Plus, Trash2 } from 'lucide-react'
+import { ArrowRight, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { Figura } from '../componentes/Figura'
@@ -15,9 +15,11 @@ import { Boton, BotonIcono } from '../componentes/ui'
 import { bd } from '../datos/bd'
 import { añadirEjercicio, añadirSerie, borrarSesion, quitarEjercicio, quitarSerie } from '../datos/entrenar'
 import { logrosDeSesion } from '../datos/records'
-import { useAjustes, useEjercicios } from '../datos/usar'
+import { leerCompanero } from '../datos/companero'
+import { useEjercicios } from '../datos/usar'
+import { nivelDe, NIVELES } from '../dominio/companero'
 import { musculoPrincipal, textoSerie, volumen } from '../dominio/entrenos'
-import { fechaLarga } from '../dominio/fechas'
+import { fechaLarga, mismoDia } from '../dominio/fechas'
 import { num } from '../dominio/numeros'
 import { resumirLogros, subidasDeMaximo } from '../dominio/records'
 import type { Serie } from '../dominio/tipos'
@@ -28,17 +30,19 @@ export function SesionVista() {
   const navegar = useNavigate()
   const recien = (useLocation().state as { recien?: boolean } | null)?.recien
   const { ver } = useEjercicios()
-  const { companero } = useAjustes()
+  const mio = useLiveQuery(leerCompanero)
   const [editando, setEditando] = useState<Serie>()
   const [añadiendo, setAñadiendo] = useState(false)
   const datos = useLiveQuery(async () => {
     const sesion = await bd.sesiones.get(id)
-    return sesion ? { sesion, series: (await bd.series.where('sesionId').equals(id).toArray()).sort((a, b) => a.numero - b.numero), logros: resumirLogros(await logrosDeSesion(id)), maximos: subidasDeMaximo(await bd.maximos.toArray()).flatMap(({ maximo, antes }) => (antes && maximo.fecha >= sesion.inicio && maximo.fecha <= (sesion.fin ?? 0) ? [{ maximo, antes }] : [])) } : null
+    return sesion ? { sesion, otraHoy: await bd.sesiones.filter((s) => s.id !== id && s.fin !== undefined && mismoDia(new Date(s.inicio), new Date(sesion.inicio))).count(), series: (await bd.series.where('sesionId').equals(id).toArray()).sort((a, b) => a.numero - b.numero), logros: resumirLogros(await logrosDeSesion(id)), maximos: subidasDeMaximo(await bd.maximos.toArray()).flatMap(({ maximo, antes }) => (antes && maximo.fecha >= sesion.inicio && maximo.fecha <= (sesion.fin ?? 0) ? [{ maximo, antes }] : [])) } : null
   }, [id])
-  if (datos === undefined) return null
+  if (datos === undefined || !mio) return null
   if (datos === null) return <Navigate to="/calendario" replace />
-  const { sesion, series, logros, maximos } = datos
+  const { sesion, series, logros, maximos, otraHoy } = datos
   if (!sesion.fin) return <Navigate to="/entrenar" replace />
+  // Un segundo entrenamiento el mismo día no suma otro día
+  const subio = !otraHoy && mio.yo.nivel > nivelDe(mio.dias - 1)
   const kilos = volumen(series, (x) => ver(x).tipo)
   const resumen = [[String(series.length), series.length === 1 ? 'serie hecha' : 'series hechas', 'bg-azul'], [num(kilos, 0), 'kilos levantados', 'bg-arena']]
 
@@ -53,7 +57,8 @@ export function SesionVista() {
     <Pantalla titulo={recien ? '¡Bien hecho!' : sesion.nombre} subtitulo={fechaLarga(new Date(sesion.inicio))} volver acciones={<BotonIcono etiqueta="Borrar entrenamiento" className="bg-carta" onClick={borrar}><Trash2 size={21} aria-hidden /></BotonIcono>} pie={recien && <Boton className="min-h-14 w-full text-lg" onClick={() => void navegar('/', { replace: true })}>Volver a Inicio</Boton>}>
       {recien && (
         <>
-          <div className="relative grid h-64 place-items-center overflow-hidden rounded-[22px] bg-verde"><Montes cielo="verde" className="absolute inset-0 size-full" /><Figura de={companero} pose={musculoPrincipal(series.map((x) => ({ ejercicioId: x.ejercicioId, series: 1 })), (x) => ver(x).grupo)} mueve className="salta relative mt-4 w-80 max-w-full" /></div>
+          <div className="relative grid h-64 place-items-center overflow-hidden rounded-[22px] bg-verde"><Montes cielo="verde" className="absolute inset-0 size-full" /><Figura de={mio.yo} pose={musculoPrincipal(series.map((x) => ({ ejercicioId: x.ejercicioId, series: 1 })), (x) => ver(x).grupo)} mueve className="salta relative h-60 max-w-full" /></div>
+          {subio && <section role="status" className="flex items-center gap-3 rounded-[22px] bg-melocoton p-4"><Figura de={{ ...mio.yo, nivel: mio.yo.nivel - 1 }} className="w-20 shrink-0" /><ArrowRight size={22} className="shrink-0" aria-hidden /><Figura de={mio.yo} className="w-24 shrink-0" /><p className="min-w-0 flex-1"><strong className="block text-lg leading-tight font-semibold">¡Más fuerte!</strong>Nivel {mio.yo.nivel + 1}: {NIVELES[mio.yo.nivel]!.nombre}</p></section>}
           <h2 className="-mb-2 text-xl font-semibold">{sesion.nombre}</h2>
         </>
       )}

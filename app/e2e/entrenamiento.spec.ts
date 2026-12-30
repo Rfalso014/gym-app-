@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { sinBienvenida } from './ayuda'
 
 const h1 = (p: Page) => p.getByRole('heading', { level: 1 })
 const foto = (p: Page, n: string) => p.screenshot({ path: `test-results/pantallas/${n}.png`, animations: 'disabled' })
@@ -261,10 +262,15 @@ test('medidas, pasos, objetivo, foto y copia de seguridad', async ({ page }) => 
   await page.goto('/fotos')
   // Una imagen real de prueba: el icono dibujado en un lienzo
   const png = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 2000; c.height = 3000; c.getContext('2d')!.fillRect(0, 0, 900, 900); return c.toDataURL('image/png').split(',')[1]! }), 'base64')
-  await page.locator('input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png })
+  const galeria = page.locator('input[type=file]:not([capture])')
+  await expect(page.locator('input[type=file][capture]')).toHaveCount(1) // «Hacer foto» abre la cámara
+  await galeria.setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png })
+  await expect(page.getByRole('dialog').getByRole('img')).toBeVisible()
+  await foto(page, 'foto-nueva')
+  await page.getByRole('dialog').getByRole('button', { name: 'Guardar foto' }).click()
   await expect(page.getByRole('main').getByRole('img')).toHaveCount(1)
   expect(await page.getByRole('main').getByRole('img').evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalHeight))).toBe(1280)
-  await page.locator('input[type=file]').setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('no soy una foto') })
+  await galeria.setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('no soy una foto') })
   await expect(page.getByText('No se pudo leer la foto')).toBeVisible()
 
   await page.goto('/perfil')
@@ -287,6 +293,69 @@ test('medidas, pasos, objetivo, foto y copia de seguridad', async ({ page }) => 
   await foto(page, 'perfil-datos')
   await page.goto('/medidas')
   await expect(page.getByText('Peso 80,5 kg, Cintura 90 cm')).toBeVisible()
+})
+
+test('las fotos se comparan por lado y muestran tu cambio de peso', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 23, 10))
+  await sinBienvenida(page)
+  // Dos pesos y tres fotos dibujadas, solo para esta prueba
+  await page.evaluate(async () => {
+    const dibujo = (color: string, ancho: number) => new Promise<Blob>((listo) => { const c = document.createElement('canvas'); c.width = 600; c.height = 800; const p = c.getContext('2d')!; p.fillStyle = color; p.fillRect(0, 0, 600, 800); p.fillStyle = '#555'; p.beginPath(); p.arc(300, 200, 90, 0, 7); p.fill(); p.fillRect(300 - ancho / 2, 300, ancho, 420); c.toBlob((b) => listo(b!), 'image/jpeg') })
+    const bd = await new Promise<IDBDatabase>((listo) => { const r = indexedDB.open('mi-gimnasio'); r.onsuccess = () => listo(r.result) })
+    const fotos = [['f1', new Date(2026, 8, 20, 9), '#d9c7a8', 260, 'Frente'], ['f2', new Date(2026, 10, 2, 9), '#c9d3e6', 230, 'Lado'], ['f3', new Date(2026, 11, 21, 9), '#cfe0c4', 190, 'Frente']] as const
+    const filas = await Promise.all(fotos.map(async ([id, fecha, color, ancho, angulo]) => ({ id, tipo: 'progreso', fecha: fecha.getTime(), angulo, imagen: await dibujo(color, ancho) })))
+    const t = bd.transaction(['fotos', 'medidas'], 'readwrite')
+    for (const f of filas) t.objectStore('fotos').put(f)
+    t.objectStore('medidas').put({ id: 'm1', fecha: new Date(2026, 8, 19).getTime(), peso: 84 })
+    t.objectStore('medidas').put({ id: 'm2', fecha: new Date(2026, 11, 21).getTime(), peso: 79.5 })
+    await new Promise((listo) => { t.oncomplete = listo })
+    bd.close()
+  })
+  await page.goto('/fotos')
+  await expect(page.getByRole('heading', { name: '3 meses de cambio' })).toBeVisible()
+  await expect(page.getByText('De 84 a 79,5 kg (−4,5)')).toBeVisible()
+  await page.getByRole('slider', { name: 'Desliza para comparar' }).fill('30')
+  await foto(page, 'fotos-cambio')
+  await page.getByRole('button', { name: 'Comparar otras dos' }).click()
+  await page.getByRole('button', { name: /Foto del 2 nov/ }).click()
+  await page.getByRole('button', { name: /Foto del 21 dic/ }).click()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: '7 semanas de cambio' })).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
+  await page.getByRole('button', { name: 'Lado', exact: true }).click()
+  await expect(page.getByRole('listitem')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Todas' }).click()
+  await page.getByRole('button', { name: /Foto del 21 dic/ }).click()
+  await expect(page.getByText('Pesabas 79,5 kg')).toBeVisible()
+  await page.getByRole('button', { name: 'Foto anterior' }).click()
+  await expect(page.getByRole('dialog', { name: /2 nov/ })).toBeVisible()
+  await foto(page, 'foto-grande')
+})
+
+test('tu compañero sube de nivel al tercer día y entrena los músculos de hoy', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 23, 10))
+  await crearRutina(page)
+  for (const dia of ['Lunes 14', 'Martes 15', 'Miércoles 16']) {
+    await page.goto('/calendario')
+    await page.getByRole('button', { name: new RegExp(`^${dia} de diciembre`) }).click()
+    await page.getByRole('button', { name: 'Anotar un entrenamiento' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Pecho y tríceps' }).click()
+    await page.waitForURL('**/sesiones/*')
+  }
+  // Como si el tercero se acabara de terminar
+  await page.evaluate(() => history.replaceState({ ...history.state, usr: { recien: true } }, ''))
+  await page.reload()
+  await expect(page.getByRole('status').filter({ hasText: '¡Más fuerte!' })).toContainText('Nivel 2: Con ganas')
+  await page.waitForTimeout(1800)
+  await page.screenshot({ path: 'test-results/pantallas/sube-de-nivel.png' })
+  await page.goto('/companero')
+  await expect(page.getByText('Nivel 2: Con ganas')).toBeVisible()
+  await expect(page.getByText('Te faltan 5 días de entreno para el nivel 3')).toBeVisible()
+  await page.getByRole('list', { name: 'Niveles' }).scrollIntoViewIfNeeded()
+  await foto(page, 'companero-niveles')
+  await page.goto('/')
+  await expect(page.getByText('Pecho', { exact: true })).toBeVisible()
+  await page.waitForTimeout(2400) // el momento de apretar
+  await page.screenshot({ path: 'test-results/pantallas/inicio-musculos.png' })
 })
 
 test('anotar un entrenamiento de un día pasado desde el calendario', async ({ page }) => {
